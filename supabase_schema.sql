@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS lost_items (
     category TEXT NOT NULL,
     location TEXT NOT NULL,
     description TEXT NOT NULL,
-    contact_info TEXT NOT NULL
+    contact_info TEXT NOT NULL,
+    status TEXT DEFAULT 'active' NOT NULL
 );
 
 -- 2. CREATE TABLE: found_items
@@ -24,7 +25,8 @@ CREATE TABLE IF NOT EXISTS found_items (
     category TEXT NOT NULL,
     location TEXT NOT NULL,
     description TEXT NOT NULL,
-    security_question TEXT NOT NULL
+    security_question TEXT NOT NULL,
+    status TEXT DEFAULT 'active' NOT NULL
 );
 
 -- ==========================================================================
@@ -47,6 +49,11 @@ CREATE POLICY "Allow public insert on lost_items"
     ON lost_items FOR INSERT 
     WITH CHECK (true);
 
+CREATE POLICY "Allow public update on lost_items" 
+    ON lost_items FOR UPDATE 
+    USING (true)
+    WITH CHECK (true);
+
 -- Policies for found_items
 CREATE POLICY "Allow public read access on found_items" 
     ON found_items FOR SELECT 
@@ -54,6 +61,11 @@ CREATE POLICY "Allow public read access on found_items"
 
 CREATE POLICY "Allow public insert on found_items" 
     ON found_items FOR INSERT 
+    WITH CHECK (true);
+
+CREATE POLICY "Allow public update on found_items" 
+    ON found_items FOR UPDATE 
+    USING (true)
     WITH CHECK (true);
 
 -- ==========================================================================

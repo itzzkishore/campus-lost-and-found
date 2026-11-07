@@ -2,7 +2,8 @@
  * ============================================================================
  * CAMPUS LOST & FOUND MATCHING ENGINE - APPLICATION CONTROLLER
  * Supports Multi-Page Architecture (index.html, lost.html, found.html)
- * Features Instant Match Radar Alerts on Submission & Anti-Fraud Claims
+ * Features Instant Match Radar Alerts, Status Lifecycle (Active vs Resolved),
+ * Anti-Fraud Ownership Claims, and Heuristic Matching
  * ============================================================================
  */
 
@@ -18,6 +19,7 @@
         searchQuery: "",
         filterCategory: "ALL",
         filterLocation: "ALL",
+        filterStatus: "active",   // "active" | "resolved" | "ALL"
         selectedClaimItem: null
     };
 
@@ -25,26 +27,26 @@
        2. DOM ELEMENT REFERENCES (CACHED WITH DEFENSIVE CHECKS)
        ------------------------------------------------------------------------ */
     const DOM = {
-        // Page identity
         body: document.body,
         pageType: document.body ? document.body.getAttribute("data-page") : null,
 
-        // Lost Item elements (present on lost.html)
+        // Lost Item elements (lost.html)
         formLost: document.getElementById("form-lost"),
         btnSubmitLost: document.getElementById("submit-lost-btn"),
         gridLost: document.getElementById("lost-items-grid"),
         countLost: document.getElementById("count-lost"),
 
-        // Found Item elements (present on found.html)
+        // Found Item elements (found.html)
         formFound: document.getElementById("form-found"),
         btnSubmitFound: document.getElementById("submit-found-btn"),
         gridFound: document.getElementById("found-items-grid"),
         countFound: document.getElementById("count-found"),
 
-        // Filter & Search Toolbar
+        // Filters Toolbar
         filterSearch: document.getElementById("filter-search"),
         filterCategory: document.getElementById("filter-category"),
         filterLocation: document.getElementById("filter-location"),
+        filterStatus: document.getElementById("filter-status"),
 
         // Matching Engine
         btnRunMatching: document.getElementById("btn-run-matching"),
@@ -57,7 +59,7 @@
         radarModalTitle: document.getElementById("radar-modal-title"),
         radarMatchesList: document.getElementById("radar-matches-list"),
 
-        // Claim Modal Elements (present on found.html)
+        // Claim Modal Elements (found.html)
         claimModal: document.getElementById("claim-modal"),
         modalCloseBtn: document.getElementById("modal-close-btn"),
         modalItemSummary: document.getElementById("modal-item-summary"),
@@ -119,18 +121,31 @@
     }
 
     /* ------------------------------------------------------------------------
-       4. DATA FILTERING & RENDERING
+       4. DATA FILTERING & RENDERING (WITH STATUS SUPPORT)
        ------------------------------------------------------------------------ */
 
     function getFilteredItems(items) {
         if (!Array.isArray(items)) return [];
         return items.filter((item) => {
+            // Status filter: active | resolved | ALL
+            if (AppState.filterStatus === "active" && item.status === "resolved") {
+                return false;
+            }
+            if (AppState.filterStatus === "resolved" && item.status !== "resolved") {
+                return false;
+            }
+
+            // Category filter
             if (AppState.filterCategory !== "ALL" && item.category !== AppState.filterCategory) {
                 return false;
             }
+
+            // Location filter
             if (AppState.filterLocation !== "ALL" && item.location !== AppState.filterLocation) {
                 return false;
             }
+
+            // Text search query
             if (AppState.searchQuery.trim() !== "") {
                 const query = AppState.searchQuery.toLowerCase();
                 const titleMatch = item.title && item.title.toLowerCase().includes(query);
@@ -144,71 +159,111 @@
     function renderLostItems() {
         if (!DOM.gridLost) return;
         const filtered = getFilteredItems(AppState.lostItems);
-        if (DOM.countLost) DOM.countLost.textContent = AppState.lostItems.length;
+        if (DOM.countLost) {
+            const activeCount = AppState.lostItems.filter((i) => i.status !== "resolved").length;
+            DOM.countLost.textContent = `${activeCount} Active / ${AppState.lostItems.length} Total`;
+        }
 
         if (filtered.length === 0) {
             DOM.gridLost.innerHTML = `
                 <div class="empty-state">
                     <p class="empty-icon">🔍</p>
                     <p class="empty-title">No Lost Reports Found</p>
-                    <p class="empty-subtitle">Try adjusting your filters or report a new lost item above.</p>
+                    <p class="empty-subtitle">Try adjusting your filters or status selector above.</p>
                 </div>
             `;
             return;
         }
 
-        DOM.gridLost.innerHTML = filtered.map((item) => `
-            <article class="item-card" data-id="${item.id}">
-                <div class="item-card-top">
-                    <div class="item-meta-bar">
-                        <span class="item-category-tag">${escapeHTML(item.category)}</span>
-                        <span class="item-date">${formatRelativeTime(item.created_at)}</span>
+        DOM.gridLost.innerHTML = filtered.map((item) => {
+            const isResolved = item.status === "resolved";
+            return `
+                <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${item.id}">
+                    <div class="item-card-top">
+                        <div class="item-meta-bar">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                <span class="item-category-tag">${escapeHTML(item.category)}</span>
+                                <span class="status-pill ${isResolved ? "status-resolved" : "status-active"}">
+                                    ${isResolved ? "✓ CASE CLOSED" : "🟢 ACTIVE"}
+                                </span>
+                            </div>
+                            <span class="item-date">${formatRelativeTime(item.created_at)}</span>
+                        </div>
+                        <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
+                        <p class="item-location">📍 ${escapeHTML(item.location)}</p>
+                        <p class="item-description">${escapeHTML(item.description)}</p>
                     </div>
-                    <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
-                    <p class="item-location">📍 ${escapeHTML(item.location)}</p>
-                    <p class="item-description">${escapeHTML(item.description)}</p>
-                </div>
-                <div class="item-card-bottom">
-                    <span class="contact-pill">✉️ ${escapeHTML(item.contact_info)}</span>
-                </div>
-            </article>
-        `).join("");
+                    <div class="item-card-bottom">
+                        <span class="contact-pill">✉️ ${escapeHTML(item.contact_info)}</span>
+                        ${!isResolved ? `
+                            <button class="btn-resolve-action btn-mark-resolved" data-item-type="lost" data-id="${item.id}" title="Mark as recovered by owner">
+                                ✓ Mark Recovered
+                            </button>
+                        ` : `
+                            <span style="font-size: 0.75rem; color: var(--gta-sunset-gold); font-weight: 800;">
+                                RECOVERED TO OWNER
+                            </span>
+                        `}
+                    </div>
+                </article>
+            `;
+        }).join("");
     }
 
     function renderFoundItems() {
         if (!DOM.gridFound) return;
         const filtered = getFilteredItems(AppState.foundItems);
-        if (DOM.countFound) DOM.countFound.textContent = AppState.foundItems.length;
+        if (DOM.countFound) {
+            const activeCount = AppState.foundItems.filter((i) => i.status !== "resolved").length;
+            DOM.countFound.textContent = `${activeCount} Active / ${AppState.foundItems.length} Total`;
+        }
 
         if (filtered.length === 0) {
             DOM.gridFound.innerHTML = `
                 <div class="empty-state">
                     <p class="empty-icon">🎒</p>
                     <p class="empty-title">No Discovered Items Found</p>
-                    <p class="empty-subtitle">Try adjusting your filters or log an item you discovered.</p>
+                    <p class="empty-subtitle">Try adjusting your filters or status selector above.</p>
                 </div>
             `;
             return;
         }
 
-        DOM.gridFound.innerHTML = filtered.map((item) => `
-            <article class="item-card" data-id="${item.id}">
-                <div class="item-card-top">
-                    <div class="item-meta-bar">
-                        <span class="item-category-tag">${escapeHTML(item.category)}</span>
-                        <span class="item-date">${formatRelativeTime(item.created_at)}</span>
+        DOM.gridFound.innerHTML = filtered.map((item) => {
+            const isResolved = item.status === "resolved";
+            return `
+                <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${item.id}">
+                    <div class="item-card-top">
+                        <div class="item-meta-bar">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                <span class="item-category-tag">${escapeHTML(item.category)}</span>
+                                <span class="status-pill ${isResolved ? "status-resolved" : "status-active"}">
+                                    ${isResolved ? "✓ RETURNED" : "🟢 ACTIVE"}
+                                </span>
+                            </div>
+                            <span class="item-date">${formatRelativeTime(item.created_at)}</span>
+                        </div>
+                        <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
+                        <p class="item-location">📍 ${escapeHTML(item.location)}</p>
+                        <p class="item-description">${escapeHTML(item.description)}</p>
                     </div>
-                    <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
-                    <p class="item-location">📍 ${escapeHTML(item.location)}</p>
-                    <p class="item-description">${escapeHTML(item.description)}</p>
-                </div>
-                <div class="item-card-bottom">
-                    <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${item.id}" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">
-                        🛡️ Claim This Item
-                    </button>
-                </div>
-            </article>
-        `).join("");
+                    <div class="item-card-bottom">
+                        ${!isResolved ? `
+                            <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${item.id}" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">
+                                🛡️ Claim This Item
+                            </button>
+                            <button class="btn-resolve-action btn-mark-resolved" data-item-type="found" data-id="${item.id}" title="Mark as returned to owner">
+                                ✓ Case Closed
+                            </button>
+                        ` : `
+                            <span style="font-size: 0.75rem; color: var(--gta-sunset-gold); font-weight: 800;">
+                                SAFELY RETURNED
+                            </span>
+                        `}
+                    </div>
+                </article>
+            `;
+        }).join("");
     }
 
     function renderActiveFeeds() {
@@ -220,11 +275,6 @@
        5. INSTANT RADAR MATCH ALERT MODAL
        ------------------------------------------------------------------------ */
 
-    /**
-     * Opens the instant match celebration modal when matches are detected upon form submission.
-     * @param {Array} matches - Candidate pairs matching the submitted item
-     * @param {string} context - 'lost' (lost item submitted) | 'found' (found item submitted)
-     */
     function openRadarAlertModal(matches, context = "lost") {
         if (!DOM.radarAlertModal || !DOM.radarMatchesList) return;
 
@@ -242,7 +292,6 @@
             const scoreEmoji = match.score >= 75 ? "🎯" : match.score >= 50 ? "⚡" : "🔎";
 
             if (context === "lost") {
-                // Show the found item details and a button to claim it
                 return `
                     <div class="instant-match-item">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -275,7 +324,6 @@
                     </div>
                 `;
             } else {
-                // Show the lost item details and owner contact info
                 return `
                     <div class="instant-match-item">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -364,7 +412,7 @@
        ------------------------------------------------------------------------ */
 
     function attachEventListeners() {
-        // --- 1. Lost Form Submission (lost.html) with Instant Match Alert ---
+        // --- 1. Lost Form Submission ---
         if (DOM.formLost) {
             DOM.formLost.addEventListener("submit", async (e) => {
                 e.preventDefault();
@@ -390,10 +438,11 @@
                     renderLostItems();
                     DOM.formLost.reset();
 
-                    // Targeted Heuristic Evaluation: Compare newly filed lost report against ALL active found items
+                    // Targeted Heuristic Evaluation (exclude resolved items)
                     const targetMatches = [];
                     if (window.MatcherEngine && typeof window.MatcherEngine.evaluatePair === "function") {
-                        for (const foundItem of AppState.foundItems) {
+                        const activeFound = AppState.foundItems.filter((f) => f.status !== "resolved");
+                        for (const foundItem of activeFound) {
                             const evalResult = window.MatcherEngine.evaluatePair(created, foundItem);
                             if (evalResult.score >= 40) {
                                 targetMatches.push({
@@ -406,11 +455,10 @@
                         targetMatches.sort((a, b) => b.score - a.score);
                     }
 
-                    // If matches exist, pop up the celebration alert!
                     if (targetMatches.length > 0) {
                         openRadarAlertModal(targetMatches, "lost");
                     } else {
-                        showToast("Lost report logged. Our radar is actively scanning for matches!", "success");
+                        showToast("Lost report logged. Radar actively scanning for matches!", "success");
                     }
 
                     triggerMatchingScan();
@@ -425,7 +473,7 @@
             });
         }
 
-        // --- 2. Found Form Submission (found.html) with Instant Match Alert ---
+        // --- 2. Found Form Submission ---
         if (DOM.formFound) {
             DOM.formFound.addEventListener("submit", async (e) => {
                 e.preventDefault();
@@ -451,10 +499,11 @@
                     renderFoundItems();
                     DOM.formFound.reset();
 
-                    // Targeted Heuristic Evaluation: Compare newly reported found item against ALL active lost reports
+                    // Targeted Heuristic Evaluation (exclude resolved items)
                     const targetMatches = [];
                     if (window.MatcherEngine && typeof window.MatcherEngine.evaluatePair === "function") {
-                        for (const lostItem of AppState.lostItems) {
+                        const activeLost = AppState.lostItems.filter((l) => l.status !== "resolved");
+                        for (const lostItem of activeLost) {
                             const evalResult = window.MatcherEngine.evaluatePair(lostItem, created);
                             if (evalResult.score >= 40) {
                                 targetMatches.push({
@@ -467,7 +516,6 @@
                         targetMatches.sort((a, b) => b.score - a.score);
                     }
 
-                    // If matches exist, pop up the celebration alert!
                     if (targetMatches.length > 0) {
                         openRadarAlertModal(targetMatches, "found");
                     } else {
@@ -486,7 +534,7 @@
             });
         }
 
-        // --- 3. Filter and Search Controls ---
+        // --- 3. Filters: Search, Category, Location, and Status ---
         if (DOM.filterSearch) {
             DOM.filterSearch.addEventListener("input", (e) => {
                 AppState.searchQuery = e.target.value;
@@ -508,7 +556,47 @@
             });
         }
 
-        // --- 4. Event Delegation for Claim Buttons (found.html) ---
+        if (DOM.filterStatus) {
+            DOM.filterStatus.addEventListener("change", (e) => {
+                AppState.filterStatus = e.target.value;
+                renderActiveFeeds();
+            });
+        }
+
+        // --- 4. Event Delegation for "Mark as Resolved / Closed" Buttons ---
+        document.addEventListener("click", async (e) => {
+            const resolveBtn = e.target.closest(".btn-mark-resolved");
+            if (resolveBtn) {
+                const itemType = resolveBtn.getAttribute("data-item-type");
+                const itemId = resolveBtn.getAttribute("data-id");
+                const tableName = itemType === "lost" ? "lost_items" : "found_items";
+
+                const confirmed = window.confirm("Mark this item as Case Closed / Returned? It will be archived and removed from active matching radar scans.");
+                if (!confirmed) return;
+
+                try {
+                    resolveBtn.disabled = true;
+                    resolveBtn.textContent = "CLOSING...";
+
+                    await window.CampusAPI.updateItemStatus(tableName, itemId, "resolved");
+
+                    // Update in local state
+                    const targetList = itemType === "lost" ? AppState.lostItems : AppState.foundItems;
+                    const item = targetList.find((i) => i.id === itemId);
+                    if (item) item.status = "resolved";
+
+                    showToast("Case marked as Resolved / Returned!", "success");
+                    renderActiveFeeds();
+                    triggerMatchingScan();
+                } catch (err) {
+                    showToast(`Failed to update status: ${err.message}`, "error");
+                    resolveBtn.disabled = false;
+                    resolveBtn.textContent = "✓ Mark Resolved";
+                }
+            }
+        });
+
+        // --- 5. Event Delegation for Claim Buttons (found.html) ---
         if (DOM.gridFound) {
             DOM.gridFound.addEventListener("click", (e) => {
                 const claimBtn = e.target.closest(".btn-claim-action");
@@ -519,13 +607,12 @@
             });
         }
 
-        // --- 5. Event Delegation for "Claim from Instant Radar Alert" ---
+        // --- 6. Event Delegation for "Claim from Instant Radar Alert" ---
         document.addEventListener("click", (e) => {
             const radarClaimBtn = e.target.closest(".btn-claim-from-radar");
             if (radarClaimBtn) {
                 const foundId = radarClaimBtn.getAttribute("data-found-id");
                 closeRadarAlertModal();
-                // If on lost.html, navigate to found.html with the claim or prompt them
                 if (window.location.pathname.includes("lost.html")) {
                     window.location.href = `found.html?claim=${foundId}`;
                 } else {
@@ -541,23 +628,16 @@
             setTimeout(() => openClaimModal(claimParamId), 400);
         }
 
-        // --- 6. Radar Alert Modal Close Handlers ---
-        if (DOM.radarModalCloseBtn) {
-            DOM.radarModalCloseBtn.addEventListener("click", closeRadarAlertModal);
-        }
-        if (DOM.radarModalDismissBtn) {
-            DOM.radarModalDismissBtn.addEventListener("click", closeRadarAlertModal);
-        }
+        // --- 7. Modal Close Triggers ---
+        if (DOM.radarModalCloseBtn) DOM.radarModalCloseBtn.addEventListener("click", closeRadarAlertModal);
+        if (DOM.radarModalDismissBtn) DOM.radarModalDismissBtn.addEventListener("click", closeRadarAlertModal);
         if (DOM.radarAlertModal) {
             DOM.radarAlertModal.addEventListener("click", (e) => {
                 if (e.target === DOM.radarAlertModal) closeRadarAlertModal();
             });
         }
 
-        // --- 7. Security Claim Modal Handlers ---
-        if (DOM.modalCloseBtn) {
-            DOM.modalCloseBtn.addEventListener("click", closeClaimModal);
-        }
+        if (DOM.modalCloseBtn) DOM.modalCloseBtn.addEventListener("click", closeClaimModal);
         if (DOM.claimModal) {
             DOM.claimModal.addEventListener("click", (e) => {
                 if (e.target === DOM.claimModal) closeClaimModal();
@@ -574,6 +654,7 @@
             }
         });
 
+        // --- 8. Claim Form Submission ---
         if (DOM.claimForm) {
             DOM.claimForm.addEventListener("submit", (e) => {
                 e.preventDefault();
@@ -586,12 +667,12 @@
                     return;
                 }
 
-                showToast("Claim proof submitted! Finder/Security will verify your answer.", "success");
+                showToast("Claim proof submitted! Finder & Campus Security will verify your answer.", "success");
                 closeClaimModal();
             });
         }
 
-        // --- 8. Matching Engine Refresh Trigger ---
+        // --- 9. Matching Engine Refresh Trigger ---
         if (DOM.btnRunMatching) {
             DOM.btnRunMatching.addEventListener("click", () => {
                 triggerMatchingScan();
@@ -601,7 +682,7 @@
     }
 
     /**
-     * Runs the heuristic matching scan across all items and renders into container
+     * Runs the heuristic matching scan across all active items and renders into container
      */
     function triggerMatchingScan() {
         if (!DOM.matchesContainer) return;
@@ -618,13 +699,11 @@
     async function initApp() {
         attachEventListeners();
 
-        // If on landing page (index.html), no DB fetching is needed
         if (!DOM.gridLost && !DOM.gridFound && !DOM.matchesContainer) {
             return;
         }
 
         try {
-            // Fetch lost and found items in parallel
             const [lost, found] = await Promise.all([
                 window.CampusAPI.fetchLostItems(),
                 window.CampusAPI.fetchFoundItems()

@@ -198,12 +198,16 @@
 
         const matches = [];
 
-        // O(N * M) cross-comparison: where N = lost count, M = found count
-        for (let i = 0; i < lostItems.length; i++) {
-            const lost = lostItems[i];
+        // Exclude resolved / returned items so they never trigger false active match alerts
+        const activeLost = lostItems.filter((i) => i.status !== "resolved");
+        const activeFound = foundItems.filter((i) => i.status !== "resolved");
 
-            for (let j = 0; j < foundItems.length; j++) {
-                const found = foundItems[j];
+        // O(N * M) cross-comparison: where N = active lost count, M = active found count
+        for (let i = 0; i < activeLost.length; i++) {
+            const lost = activeLost[i];
+
+            for (let j = 0; j < activeFound.length; j++) {
+                const found = activeFound[j];
 
                 const evaluation = evaluatePair(lost, found);
 

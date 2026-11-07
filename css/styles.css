@@ -983,6 +983,63 @@ body::after {
     text-shadow: 0 0 10px rgba(255, 0, 127, 0.4);
 }
 
+/* Status Badges */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-full);
+}
+
+.status-active {
+    background: rgba(5, 241, 205, 0.15);
+    border: 1px solid var(--gta-teal);
+    color: var(--gta-teal);
+    box-shadow: 0 0 10px rgba(5, 241, 205, 0.25);
+}
+
+.status-resolved {
+    background: rgba(255, 183, 3, 0.15);
+    border: 1px solid var(--gta-sunset-gold);
+    color: var(--gta-sunset-gold);
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.25);
+}
+
+.btn-resolve-action {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.btn-resolve-action:hover {
+    color: var(--gta-sunset-gold);
+    border-color: var(--gta-sunset-gold);
+    background: rgba(255, 183, 3, 0.1);
+    box-shadow: 0 0 12px rgba(255, 183, 3, 0.3);
+}
+
+.item-card.is-resolved {
+    opacity: 0.75;
+    border-color: rgba(255, 183, 3, 0.3);
+}
+
+.item-card.is-resolved:hover {
+    opacity: 1;
+}
+
 /* Empty States */
 .empty-state {
     grid-column: 1 / -1;

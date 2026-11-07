@@ -14,7 +14,8 @@ const INITIAL_SEED_LOST = [
         category: "Bottles & Containers",
         location: "Central Library",
         description: "Has an NASA sticker and a minor dent at the bottom.",
-        contact_info: "alex.student@campus.edu"
+        contact_info: "alex.student@campus.edu",
+        status: "active"
     },
     {
         id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c72",
@@ -23,7 +24,8 @@ const INITIAL_SEED_LOST = [
         category: "Electronics",
         location: "Tech Block / Computer Labs",
         description: "Silver chassis, black neoprene sleeve, stickers of GitHub and React.",
-        contact_info: "sam99@campus.edu"
+        contact_info: "sam99@campus.edu",
+        status: "active"
     },
     {
         id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c73",
@@ -32,7 +34,8 @@ const INITIAL_SEED_LOST = [
         category: "Cards & ID",
         location: "Main Cafeteria / Canteen",
         description: "Contains student ID card for John Doe and Metro transit pass.",
-        contact_info: "+91 98765 12345"
+        contact_info: "+91 98765 12345",
+        status: "active"
     }
 ];
 
@@ -44,7 +47,8 @@ const INITIAL_SEED_FOUND = [
         category: "Bottles & Containers",
         location: "Central Library",
         description: "Navy blue insulated flask found near 2nd floor reading cubicle.",
-        security_question: "What space agency sticker is on the flask?"
+        security_question: "What space agency sticker is on the flask?",
+        status: "active"
     },
     {
         id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d82",
@@ -53,7 +57,8 @@ const INITIAL_SEED_FOUND = [
         category: "Electronics",
         location: "Tech Block / Computer Labs",
         description: "Found under desk in Computer Lab 3.",
-        security_question: "Describe the specific software stickers on the laptop lid."
+        security_question: "Describe the specific software stickers on the laptop lid.",
+        status: "active"
     },
     {
         id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d83",
@@ -62,7 +67,8 @@ const INITIAL_SEED_FOUND = [
         category: "Cards & ID",
         location: "Main Cafeteria / Canteen",
         description: "Dark brown/black folding wallet found on the lunch counter.",
-        security_question: "What is the full name on the student ID card inside?"
+        security_question: "What is the full name on the student ID card inside?",
+        status: "active"
     }
 ];
 
@@ -163,7 +169,8 @@ const CampusAPI = {
                             category: item.category,
                             location: item.location,
                             description: item.description.trim(),
-                            contact_info: item.contact_info.trim()
+                            contact_info: item.contact_info.trim(),
+                            status: "active"
                         }
                     ])
                     .select();
@@ -187,7 +194,8 @@ const CampusAPI = {
             category: item.category,
             location: item.location,
             description: item.description.trim(),
-            contact_info: item.contact_info.trim()
+            contact_info: item.contact_info.trim(),
+            status: "active"
         };
         currentList.unshift(newItem);
         LocalStore.set("campus_lost_items", currentList);
@@ -211,7 +219,8 @@ const CampusAPI = {
                             category: item.category,
                             location: item.location,
                             description: item.description.trim(),
-                            security_question: item.security_question.trim()
+                            security_question: item.security_question.trim(),
+                            status: "active"
                         }
                     ])
                     .select();
@@ -235,11 +244,50 @@ const CampusAPI = {
             category: item.category,
             location: item.location,
             description: item.description.trim(),
-            security_question: item.security_question.trim()
+            security_question: item.security_question.trim(),
+            status: "active"
         };
         currentList.unshift(newItem);
         LocalStore.set("campus_found_items", currentList);
         return newItem;
+    },
+
+    /**
+     * Updates an item's status (e.g. from 'active' to 'resolved').
+     * @param {string} table - 'lost_items' | 'found_items'
+     * @param {string} id - Item UUID
+     * @param {string} status - 'active' | 'resolved'
+     * @returns {Promise<Object>} Updated item
+     */
+    async updateItemStatus(table, id, status = "resolved") {
+        // Path A: Live Supabase Backend
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from(table)
+                    .update({ status })
+                    .eq("id", id)
+                    .select();
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data[0];
+            } catch (err) {
+                console.error(`Error updating status on ${table}:`, err.message);
+                throw err;
+            }
+        }
+
+        // Path B: Offline Mock Mode
+        const storageKey = table === "lost_items" ? "campus_lost_items" : "campus_found_items";
+        const currentList = LocalStore.get(storageKey, table === "lost_items" ? INITIAL_SEED_LOST : INITIAL_SEED_FOUND);
+        const targetItem = currentList.find((i) => i.id === id);
+        if (targetItem) {
+            targetItem.status = status;
+            LocalStore.set(storageKey, currentList);
+        }
+        return targetItem;
     }
 };
 
