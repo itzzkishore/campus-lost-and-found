@@ -1,0 +1,248 @@
+/**
+ * ============================================================================
+ * CAMPUS LOST & FOUND MATCHING ENGINE - API & DATA ACCESS LAYER
+ * Phase 3: Supabase Queries with Async/Await, Error Handling & Fallback Store
+ * ============================================================================
+ */
+
+// Initial seed records used when running in offline/local demonstration mode
+const INITIAL_SEED_LOST = [
+    {
+        id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c71",
+        created_at: new Date(Date.now() - 3600000 * 5).toISOString(),
+        title: "Matte Blue Hydro Flask 32oz",
+        category: "Bottles & Containers",
+        location: "Central Library",
+        description: "Has an NASA sticker and a minor dent at the bottom.",
+        contact_info: "alex.student@campus.edu"
+    },
+    {
+        id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c72",
+        created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
+        title: "Dell Inspiron 15 Laptop",
+        category: "Electronics",
+        location: "Tech Block / Computer Labs",
+        description: "Silver chassis, black neoprene sleeve, stickers of GitHub and React.",
+        contact_info: "sam99@campus.edu"
+    },
+    {
+        id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c73",
+        created_at: new Date(Date.now() - 3600000 * 48).toISOString(),
+        title: "Black Leather Fossil Wallet",
+        category: "Cards & ID",
+        location: "Main Cafeteria / Canteen",
+        description: "Contains student ID card for John Doe and Metro transit pass.",
+        contact_info: "+91 98765 12345"
+    }
+];
+
+const INITIAL_SEED_FOUND = [
+    {
+        id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d81",
+        created_at: new Date(Date.now() - 3600000 * 3).toISOString(),
+        title: "Blue Stainless Water Bottle",
+        category: "Bottles & Containers",
+        location: "Central Library",
+        description: "Navy blue insulated flask found near 2nd floor reading cubicle.",
+        security_question: "What space agency sticker is on the flask?"
+    },
+    {
+        id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d82",
+        created_at: new Date(Date.now() - 3600000 * 18).toISOString(),
+        title: "Dell Laptop with Charger",
+        category: "Electronics",
+        location: "Tech Block / Computer Labs",
+        description: "Found under desk in Computer Lab 3.",
+        security_question: "Describe the specific software stickers on the laptop lid."
+    },
+    {
+        id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d83",
+        created_at: new Date(Date.now() - 3600000 * 30).toISOString(),
+        title: "Men Wallet Leather",
+        category: "Cards & ID",
+        location: "Main Cafeteria / Canteen",
+        description: "Dark brown/black folding wallet found on the lunch counter.",
+        security_question: "What is the full name on the student ID card inside?"
+    }
+];
+
+/**
+ * Local Storage Helper for Offline / Fallback Mode
+ */
+const LocalStore = {
+    get(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch {
+            return fallback;
+        }
+    },
+    set(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+            console.error("Failed to persist to localStorage:", e);
+        }
+    }
+};
+
+/**
+ * Public API Object exposing database operations
+ */
+const CampusAPI = {
+
+    /**
+     * Fetches all registered Lost Items ordered by creation time descending.
+     * @returns {Promise<Array>} List of lost items
+     */
+    async fetchLostItems() {
+        // Path A: Live Supabase Backend
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("lost_items")
+                    .select("*")
+                    .order("created_at", { ascending: false });
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data || [];
+            } catch (err) {
+                console.error("Error fetching lost items from Supabase:", err.message);
+                throw err;
+            }
+        }
+
+        // Path B: Offline Mock Mode
+        return LocalStore.get("campus_lost_items", INITIAL_SEED_LOST);
+    },
+
+    /**
+     * Fetches all registered Found Items ordered by creation time descending.
+     * @returns {Promise<Array>} List of found items
+     */
+    async fetchFoundItems() {
+        // Path A: Live Supabase Backend
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("found_items")
+                    .select("*")
+                    .order("created_at", { ascending: false });
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data || [];
+            } catch (err) {
+                console.error("Error fetching found items from Supabase:", err.message);
+                throw err;
+            }
+        }
+
+        // Path B: Offline Mock Mode
+        return LocalStore.get("campus_found_items", INITIAL_SEED_FOUND);
+    },
+
+    /**
+     * Submits a new Lost Item report.
+     * @param {Object} item - { title, category, location, description, contact_info }
+     * @returns {Promise<Object>} The persisted record with ID and timestamp
+     */
+    async createLostItem(item) {
+        // Path A: Live Supabase Backend
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("lost_items")
+                    .insert([
+                        {
+                            title: item.title.trim(),
+                            category: item.category,
+                            location: item.location,
+                            description: item.description.trim(),
+                            contact_info: item.contact_info.trim()
+                        }
+                    ])
+                    .select();
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data[0];
+            } catch (err) {
+                console.error("Error inserting lost item into Supabase:", err.message);
+                throw err;
+            }
+        }
+
+        // Path B: Offline Mock Mode
+        const currentList = LocalStore.get("campus_lost_items", INITIAL_SEED_LOST);
+        const newItem = {
+            id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "lost-" + Date.now(),
+            created_at: new Date().toISOString(),
+            title: item.title.trim(),
+            category: item.category,
+            location: item.location,
+            description: item.description.trim(),
+            contact_info: item.contact_info.trim()
+        };
+        currentList.unshift(newItem);
+        LocalStore.set("campus_lost_items", currentList);
+        return newItem;
+    },
+
+    /**
+     * Submits a new Found Item report.
+     * @param {Object} item - { title, category, location, description, security_question }
+     * @returns {Promise<Object>} The persisted record with ID and timestamp
+     */
+    async createFoundItem(item) {
+        // Path A: Live Supabase Backend
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("found_items")
+                    .insert([
+                        {
+                            title: item.title.trim(),
+                            category: item.category,
+                            location: item.location,
+                            description: item.description.trim(),
+                            security_question: item.security_question.trim()
+                        }
+                    ])
+                    .select();
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data[0];
+            } catch (err) {
+                console.error("Error inserting found item into Supabase:", err.message);
+                throw err;
+            }
+        }
+
+        // Path B: Offline Mock Mode
+        const currentList = LocalStore.get("campus_found_items", INITIAL_SEED_FOUND);
+        const newItem = {
+            id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "found-" + Date.now(),
+            created_at: new Date().toISOString(),
+            title: item.title.trim(),
+            category: item.category,
+            location: item.location,
+            description: item.description.trim(),
+            security_question: item.security_question.trim()
+        };
+        currentList.unshift(newItem);
+        LocalStore.set("campus_found_items", currentList);
+        return newItem;
+    }
+};
+
+// Expose API to window for consumption by app.js
+window.CampusAPI = CampusAPI;
+

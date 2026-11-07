@@ -1,0 +1,77 @@
+-- ==========================================================================
+-- CAMPUS LOST & FOUND MATCHING ENGINE - SUPABASE DATABASE SCHEMA
+-- Execute this script in your Supabase SQL Editor (Dashboard > SQL Editor)
+-- ==========================================================================
+
+-- 1. CREATE TABLE: lost_items
+-- Stores all items reported as missing by students or staff.
+CREATE TABLE IF NOT EXISTS lost_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    location TEXT NOT NULL,
+    description TEXT NOT NULL,
+    contact_info TEXT NOT NULL
+);
+
+-- 2. CREATE TABLE: found_items
+-- Stores items picked up across campus with verification questions.
+CREATE TABLE IF NOT EXISTS found_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    location TEXT NOT NULL,
+    description TEXT NOT NULL,
+    security_question TEXT NOT NULL
+);
+
+-- ==========================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- Supabase enforces security at the PostgreSQL row level.
+-- Because this is a public campus utility hosted statically on GitHub Pages,
+-- we grant the anon (public) role read and insert permissions.
+-- ==========================================================================
+
+-- Enable Row Level Security on both tables
+ALTER TABLE lost_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE found_items ENABLE ROW LEVEL SECURITY;
+
+-- Policies for lost_items
+CREATE POLICY "Allow public read access on lost_items" 
+    ON lost_items FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Allow public insert on lost_items" 
+    ON lost_items FOR INSERT 
+    WITH CHECK (true);
+
+-- Policies for found_items
+CREATE POLICY "Allow public read access on found_items" 
+    ON found_items FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Allow public insert on found_items" 
+    ON found_items FOR INSERT 
+    WITH CHECK (true);
+
+-- ==========================================================================
+-- REALISTIC SEED DATA (OPTIONAL BUT RECOMMENDED)
+-- Insert sample items to test our matching engine immediately!
+-- ==========================================================================
+
+-- Sample Lost Items
+INSERT INTO lost_items (title, category, location, description, contact_info) VALUES
+('Matte Blue Hydro Flask 32oz', 'Bottles & Containers', 'Central Library', 'Has an NASA sticker and a minor dent at the bottom.', 'alex.student@campus.edu'),
+('Dell Inspiron 15 Laptop', 'Electronics', 'Tech Block / Computer Labs', 'Silver chassis, black neoprene sleeve, stickers of GitHub and React.', 'sam99@campus.edu'),
+('Black Leather Fossil Wallet', 'Cards & ID', 'Main Cafeteria / Canteen', 'Contains student ID card for John Doe and Metro transit pass.', '+91 98765 12345'),
+('Scientific Calculator Casio fx-991EX', 'Bags & Stationery', 'Science & Engineering Block', 'Has name initials JD written in permanent marker on battery cover.', 'j.doe@campus.edu');
+
+-- Sample Found Items
+INSERT INTO found_items (title, category, location, description, security_question) VALUES
+('Blue Stainless Water Bottle', 'Bottles & Containers', 'Central Library', 'Navy blue insulated flask found near 2nd floor reading cubicle.', 'What space agency sticker is on the flask?'),
+('Dell Laptop with Charger', 'Electronics', 'Tech Block / Computer Labs', 'Found under desk in Computer Lab 3.', 'Describe the specific software stickers on the laptop lid.'),
+('Men Wallet Leather', 'Cards & ID', 'Main Cafeteria / Canteen', 'Dark brown/black folding wallet found on the lunch counter.', 'What is the full name on the student ID card inside?'),
+('Titan Analog Wristwatch', 'Clothing & Accessories', 'Sports Complex / Ground', 'Silver metallic strap, blue dial, found near the basketball court.', 'What brand name and emblem are engraved on the buckle?');
+

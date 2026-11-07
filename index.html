@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Campus Lost & Found Matching Engine - Smart keyword and location matching for university campus items.">
+    <title>Campus Lost & Found | Smart Matching Engine</title>
+
+    <!-- Google Fonts for modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheet Link (Phase 2 will implement styles.css) -->
+    <link rel="stylesheet" href="css/styles.css">
+
+    <!-- Supabase JS Client via Official CDN (Required for Phase 3) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <!-- ==========================================================================
+         HEADER & HERO SECTION
+         Contains the application branding, project tagline, and status indicator.
+         ========================================================================== -->
+    <header class="app-header">
+        <div class="container header-container">
+            <div class="logo-group">
+                <span class="logo-icon">🔍</span>
+                <div>
+                    <h1 class="logo-title">Campus Lost &amp; Found</h1>
+                    <p class="logo-subtitle">Intelligent Rule-Based Matching Engine</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="status-dot"></span>
+                <span id="system-status">System Online</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==========================================================================
+         MAIN CONTENT AREA
+         Organized into 3 primary semantic sections:
+         1. Action Forms (Report Lost vs Report Found)
+         2. Intelligent Match Engine Results Feed
+         3. Active Campus Items Feed (Tabs & Filters)
+         ========================================================================== -->
+    <main class="container main-content">
+
+        <!-- ==========================================
+             SECTION 1: ITEM REPORTING FORMS
+             A two-column responsive form interface.
+             Left: Report Lost Item
+             Right: Report Found Item
+             ========================================== -->
+        <section class="reporting-section" aria-labelledby="reporting-heading">
+            <h2 id="reporting-heading" class="sr-only">Report Lost or Found Items</h2>
+
+            <div class="grid-two-columns">
+                
+                <!-- CARD: REPORT LOST ITEM FORM -->
+                <article class="form-card lost-theme">
+                    <div class="card-header">
+                        <span class="badge badge-lost">Lost Something?</span>
+                        <h3>Report a Lost Item</h3>
+                        <p>File a report so our engine can alert you when matching items are found.</p>
+                    </div>
+
+                    <form id="form-lost" class="item-form" autocomplete="off">
+                        <!-- Item Title -->
+                        <div class="form-group">
+                            <label for="lost-title">Item Name / Title <span class="required">*</span></label>
+                            <input 
+                                type="text" 
+                                id="lost-title" 
+                                name="title" 
+                                placeholder="e.g., Blue Matte Hydro Flask, Dell Inspiron Laptop" 
+                                required 
+                                maxlength="80"
+                            >
+                        </div>
+
+                        <!-- Category Selection -->
+                        <div class="form-group">
+                            <label for="lost-category">Category <span class="required">*</span></label>
+                            <select id="lost-category" name="category" required>
+                                <option value="" disabled selected>Select category...</option>
+                                <option value="Electronics">Electronics (Laptops, Phones, Chargers)</option>
+                                <option value="Cards & ID">ID Cards, Wallets & Keys</option>
+                                <option value="Bags & Stationery">Bags, Books & Stationery</option>
+                                <option value="Clothing & Accessories">Clothing, Watches & Glasses</option>
+                                <option value="Bottles & Containers">Bottles, Flasks & Lunch Boxes</option>
+                                <option value="Other">Other Personal Items</option>
+                            </select>
+                        </div>
+
+                        <!-- Campus Location -->
+                        <div class="form-group">
+                            <label for="lost-location">Last Seen Location <span class="required">*</span></label>
+                            <select id="lost-location" name="location" required>
+                                <option value="" disabled selected>Select campus zone...</option>
+                                <option value="Central Library">Central Library</option>
+                                <option value="Main Cafeteria / Canteen">Main Cafeteria / Canteen</option>
+                                <option value="Tech Block / Computer Labs">Tech Block / Computer Labs</option>
+                                <option value="Science & Engineering Block">Science & Engineering Block</option>
+                                <option value="Sports Complex / Ground">Sports Complex / Ground</option>
+                                <option value="Auditorium / Seminar Hall">Auditorium / Seminar Hall</option>
+                                <option value="Hostel / Dormitory Area">Hostel / Dormitory Area</option>
+                                <option value="Campus Bus / Shuttle Stop">Campus Bus / Shuttle Stop</option>
+                                <option value="Other / Unknown">Other / Unknown</option>
+                            </select>
+                        </div>
+
+                        <!-- Description & Distinguishing Marks -->
+                        <div class="form-group">
+                            <label for="lost-description">Description &amp; Marks <span class="required">*</span></label>
+                            <textarea 
+                                id="lost-description" 
+                                name="description" 
+                                rows="3" 
+                                placeholder="Color, brand, stickers, scratches, case color, or unique traits..."
+                                required
+                            ></textarea>
+                        </div>
+
+                        <!-- Unique to Lost Items: Contact Info -->
+                        <div class="form-group">
+                            <label for="lost-contact">Your Contact Info (Email or Phone) <span class="required">*</span></label>
+                            <input 
+                                type="text" 
+                                id="lost-contact" 
+                                name="contact_info" 
+                                placeholder="e.g., student.id@college.edu or +91 98765 43210" 
+                                required
+                            >
+                            <small class="helper-text">Shared only with verified finders or campus security.</small>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary btn-lost" id="submit-lost-btn">
+                            <span class="btn-text">Submit Lost Item</span>
+                        </button>
+                    </form>
+                </article>
+
+                <!-- CARD: REPORT FOUND ITEM FORM -->
+                <article class="form-card found-theme">
+                    <div class="card-header">
+                        <span class="badge badge-found">Found Something?</span>
+                        <h3>Report a Found Item</h3>
+                        <p>Help return an item to its owner safely with anti-fraud security questions.</p>
+                    </div>
+
+                    <form id="form-found" class="item-form" autocomplete="off">
+                        <!-- Item Title -->
+                        <div class="form-group">
+                            <label for="found-title">Item Name / Title <span class="required">*</span></label>
+                            <input 
+                                type="text" 
+                                id="found-title" 
+                                name="title" 
+                                placeholder="e.g., Black Titan Watch, Stainless Steel Flask" 
+                                required 
+                                maxlength="80"
+                            >
+                        </div>
+
+                        <!-- Category Selection -->
+                        <div class="form-group">
+                            <label for="found-category">Category <span class="required">*</span></label>
+                            <select id="found-category" name="category" required>
+                                <option value="" disabled selected>Select category...</option>
+                                <option value="Electronics">Electronics (Laptops, Phones, Chargers)</option>
+                                <option value="Cards & ID">ID Cards, Wallets & Keys</option>
+                                <option value="Bags & Stationery">Bags, Books & Stationery</option>
+                                <option value="Clothing & Accessories">Clothing, Watches & Glasses</option>
+                                <option value="Bottles & Containers">Bottles, Flasks & Lunch Boxes</option>
+                                <option value="Other">Other Personal Items</option>
+                            </select>
+                        </div>
+
+                        <!-- Campus Location -->
+                        <div class="form-group">
+                            <label for="found-location">Found Location <span class="required">*</span></label>
+                            <select id="found-location" name="location" required>
+                                <option value="" disabled selected>Select campus zone...</option>
+                                <option value="Central Library">Central Library</option>
+                                <option value="Main Cafeteria / Canteen">Main Cafeteria / Canteen</option>
+                                <option value="Tech Block / Computer Labs">Tech Block / Computer Labs</option>
+                                <option value="Science & Engineering Block">Science & Engineering Block</option>
+                                <option value="Sports Complex / Ground">Sports Complex / Ground</option>
+                                <option value="Auditorium / Seminar Hall">Auditorium / Seminar Hall</option>
+                                <option value="Hostel / Dormitory Area">Hostel / Dormitory Area</option>
+                                <option value="Campus Bus / Shuttle Stop">Campus Bus / Shuttle Stop</option>
+                                <option value="Other / Unknown">Other / Unknown</option>
+                            </select>
+                        </div>
+
+                        <!-- Description & Distinguishing Marks -->
+                        <div class="form-group">
+                            <label for="found-description">Visible Description <span class="required">*</span></label>
+                            <textarea 
+                                id="found-description" 
+                                name="description" 
+                                rows="3" 
+                                placeholder="Provide general description without revealing secret details..."
+                                required
+                            ></textarea>
+                        </div>
+
+                        <!-- Unique to Found Items: Security Question -->
+                        <div class="form-group">
+                            <label for="found-security">Security Ownership Question <span class="required">*</span></label>
+                            <input 
+                                type="text" 
+                                id="found-security" 
+                                name="security_question" 
+                                placeholder="e.g., What sticker is on the back? What is the lockscreen wallpaper?" 
+                                required
+                            >
+                            <small class="helper-text">Protects items from false claimants. Only true owners can answer.</small>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary btn-found" id="submit-found-btn">
+                            <span class="btn-text">Submit Found Item</span>
+                        </button>
+                    </form>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SECTION 2: REAL-TIME MATCHING ENGINE
+             Displays top algorithmic match recommendations
+             between reported lost & found items.
+             ========================================== -->
+        <section class="matching-section" aria-labelledby="matching-heading">
+            <div class="section-header">
+                <div>
+                    <div class="engine-badge">
+                        <span class="engine-pulse"></span>
+                        <span>Heuristic Matching Engine</span>
+                    </div>
+                    <h2 id="matching-heading">Potential Matches Detected</h2>
+                    <p>Our rule-based engine computes multi-factor similarity scores based on Category, Location, and Keyword Overlap.</p>
+                </div>
+                <button id="btn-run-matching" class="btn btn-outline" title="Re-evaluate all active items">
+                    🔄 Run Match Scan
+                </button>
+            </div>
+
+            <!-- Match Results Container (Injected dynamically via Phase 5 JS) -->
+            <div id="matches-container" class="matches-grid">
+                <div class="empty-state">
+                    <p class="empty-icon">⚡</p>
+                    <p class="empty-title">No Match Scan Executed Yet</p>
+                    <p class="empty-subtitle">Submit lost/found items or click "Run Match Scan" to cross-examine reports.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SECTION 3: RECENT CAMPUS ITEMS BROWSER
+             Tabbed feed allowing users to inspect,
+             search, and filter all registered items.
+             ========================================== -->
+        <section class="browse-section" aria-labelledby="browse-heading">
+            <div class="browse-header">
+                <div>
+                    <h2 id="browse-heading">Campus Items Explorer</h2>
+                    <p>Browse all currently reported lost and found items across campus.</p>
+                </div>
+
+                <!-- Tabs to switch between Lost and Found lists -->
+                <div class="tab-group" role="tablist" aria-label="Item Type Filter">
+                    <button class="tab-btn active" id="tab-lost" role="tab" aria-selected="true" aria-controls="lost-items-panel">
+                        Lost Items (<span id="count-lost">0</span>)
+                    </button>
+                    <button class="tab-btn" id="tab-found" role="tab" aria-selected="false" aria-controls="found-items-panel">
+                        Found Items (<span id="count-found">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Filter Toolbar -->
+            <div class="filter-toolbar">
+                <div class="search-box">
+                    <span class="search-icon">🔎</span>
+                    <input type="text" id="filter-search" placeholder="Search by title, keyword, or description...">
+                </div>
+                <div class="filter-controls">
+                    <select id="filter-category" aria-label="Filter by Category">
+                        <option value="ALL">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Cards & ID">Cards &amp; ID</option>
+                        <option value="Bags & Stationery">Bags &amp; Stationery</option>
+                        <option value="Clothing & Accessories">Clothing &amp; Accessories</option>
+                        <option value="Bottles & Containers">Bottles &amp; Containers</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                    <select id="filter-location" aria-label="Filter by Location">
+                        <option value="ALL">All Locations</option>
+                        <option value="Central Library">Central Library</option>
+                        <option value="Main Cafeteria / Canteen">Main Cafeteria</option>
+                        <option value="Tech Block / Computer Labs">Tech Block</option>
+                        <option value="Science & Engineering Block">Science Block</option>
+                        <option value="Sports Complex / Ground">Sports Complex</option>
+                        <option value="Auditorium / Seminar Hall">Auditorium</option>
+                        <option value="Hostel / Dormitory Area">Hostel Area</option>
+                        <option value="Campus Bus / Shuttle Stop">Bus Stop</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tab Panels for Item Cards -->
+            <div class="tab-panels">
+                <!-- Lost Items Panel -->
+                <div id="lost-items-panel" class="tab-panel active" role="tabpanel" aria-labelledby="tab-lost">
+                    <div id="lost-items-grid" class="cards-grid">
+                        <div class="empty-state">
+                            <p class="empty-icon">📦</p>
+                            <p class="empty-title">Loading Lost Items...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Found Items Panel -->
+                <div id="found-items-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-found" hidden>
+                    <div id="found-items-grid" class="cards-grid">
+                        <div class="empty-state">
+                            <p class="empty-icon">🎒</p>
+                            <p class="empty-title">Loading Found Items...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================================================
+         SECURITY VERIFICATION / CLAIM MODAL
+         Triggered when a user attempts to claim a found item.
+         Displays the item's security question.
+         ========================================================================== -->
+    <div id="claim-modal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-labelledby="modal-title">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="modal-title">Claim Item Ownership Verification</h3>
+                <button type="button" class="btn-close" id="modal-close-btn" aria-label="Close dialog">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-item-summary" id="modal-item-summary">
+                    <!-- Populated by JavaScript -->
+                </div>
+                <div class="security-question-box">
+                    <p class="security-label">Finder's Verification Question:</p>
+                    <p class="security-question-text" id="modal-security-question">Loading question...</p>
+                </div>
+                <form id="claim-verification-form">
+                    <div class="form-group">
+                        <label for="claim-answer">Your Answer / Proof of Ownership <span class="required">*</span></label>
+                        <textarea 
+                            id="claim-answer" 
+                            rows="3" 
+                            placeholder="Provide exact details (e.g., sticker specifics, serial number, wallpaper description)..."
+                            required
+                        ></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="claim-contact">Your Contact Email / Phone <span class="required">*</span></label>
+                        <input 
+                            type="text" 
+                            id="claim-contact" 
+                            placeholder="e.g., yourname@campus.edu" 
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-found w-100">
+                        Submit Claim for Verification
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Element (Feedback for form submissions & actions) -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- ==========================================================================
+         JAVASCRIPT MODULAR SCRIPT TAGS
+         Loaded at the end of body to guarantee the entire DOM tree is parsed first.
+         ========================================================================== -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/matcher.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
