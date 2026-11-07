@@ -2,6 +2,7 @@
  * ============================================================================
  * CAMPUS LOST & FOUND MATCHING ENGINE - APPLICATION CONTROLLER
  * Supports Multi-Page Architecture (index.html, lost.html, found.html)
+ * Features Instant Match Radar Alerts on Submission & Anti-Fraud Claims
  * ============================================================================
  */
 
@@ -48,6 +49,13 @@
         // Matching Engine
         btnRunMatching: document.getElementById("btn-run-matching"),
         matchesContainer: document.getElementById("matches-container"),
+
+        // Instant Radar Match Alert Modal
+        radarAlertModal: document.getElementById("radar-alert-modal"),
+        radarModalCloseBtn: document.getElementById("radar-modal-close-btn"),
+        radarModalDismissBtn: document.getElementById("radar-modal-dismiss-btn"),
+        radarModalTitle: document.getElementById("radar-modal-title"),
+        radarMatchesList: document.getElementById("radar-matches-list"),
 
         // Claim Modal Elements (present on found.html)
         claimModal: document.getElementById("claim-modal"),
@@ -142,7 +150,7 @@
             DOM.gridLost.innerHTML = `
                 <div class="empty-state">
                     <p class="empty-icon">🔍</p>
-                    <p class="empty-title">No Lost Items Found</p>
+                    <p class="empty-title">No Lost Reports Found</p>
                     <p class="empty-subtitle">Try adjusting your filters or report a new lost item above.</p>
                 </div>
             `;
@@ -176,8 +184,8 @@
             DOM.gridFound.innerHTML = `
                 <div class="empty-state">
                     <p class="empty-icon">🎒</p>
-                    <p class="empty-title">No Found Items Found</p>
-                    <p class="empty-subtitle">Try adjusting your filters or report an item you found.</p>
+                    <p class="empty-title">No Discovered Items Found</p>
+                    <p class="empty-subtitle">Try adjusting your filters or log an item you discovered.</p>
                 </div>
             `;
             return;
@@ -195,7 +203,7 @@
                     <p class="item-description">${escapeHTML(item.description)}</p>
                 </div>
                 <div class="item-card-bottom">
-                    <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${item.id}" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">
+                    <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${item.id}" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">
                         🛡️ Claim This Item
                     </button>
                 </div>
@@ -209,7 +217,111 @@
     }
 
     /* ------------------------------------------------------------------------
-       5. MODAL OPERATIONS (CLAIM VERIFICATION)
+       5. INSTANT RADAR MATCH ALERT MODAL
+       ------------------------------------------------------------------------ */
+
+    /**
+     * Opens the instant match celebration modal when matches are detected upon form submission.
+     * @param {Array} matches - Candidate pairs matching the submitted item
+     * @param {string} context - 'lost' (lost item submitted) | 'found' (found item submitted)
+     */
+    function openRadarAlertModal(matches, context = "lost") {
+        if (!DOM.radarAlertModal || !DOM.radarMatchesList) return;
+
+        const count = matches.length;
+        if (DOM.radarModalTitle) {
+            if (context === "lost") {
+                DOM.radarModalTitle.innerHTML = `🎉 We detected ${count} potential ${count === 1 ? "match" : "matches"} already found on campus!`;
+            } else {
+                DOM.radarModalTitle.innerHTML = `🎯 Potential Owner Detected! (${count} matching lost ${count === 1 ? "report" : "reports"})`;
+            }
+        }
+
+        DOM.radarMatchesList.innerHTML = matches.map((match) => {
+            const scoreClass = match.score >= 75 ? "score-high" : match.score >= 50 ? "score-medium" : "score-low";
+            const scoreEmoji = match.score >= 75 ? "🎯" : match.score >= 50 ? "⚡" : "🔎";
+
+            if (context === "lost") {
+                // Show the found item details and a button to claim it
+                return `
+                    <div class="instant-match-item">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="match-score-badge ${scoreClass}">
+                                ${scoreEmoji} ${match.score}% Match Confidence
+                            </span>
+                            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">
+                                ${formatRelativeTime(match.found.created_at)}
+                            </span>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">
+                                ${escapeHTML(match.found.title)}
+                            </h4>
+                            <p style="font-size: 0.85rem; color: var(--gta-cyan); font-weight: 700;">
+                                📍 Found At: ${escapeHTML(match.found.location)} • 📁 ${escapeHTML(match.found.category)}
+                            </p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">
+                                ${escapeHTML(match.found.description)}
+                            </p>
+                        </div>
+                        <div class="match-reasons">
+                            <strong>Why it matches:</strong> ${match.reasons.map(escapeHTML).join(" • ")}
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; margin-top: 0.25rem;">
+                            <button type="button" class="btn btn-primary btn-found btn-claim-from-radar" data-found-id="${match.found.id}">
+                                🛡️ Claim This Item Now
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Show the lost item details and owner contact info
+                return `
+                    <div class="instant-match-item">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="match-score-badge ${scoreClass}">
+                                ${scoreEmoji} ${match.score}% Match Confidence
+                            </span>
+                            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">
+                                ${formatRelativeTime(match.lost.created_at)}
+                            </span>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">
+                                ${escapeHTML(match.lost.title)}
+                            </h4>
+                            <p style="font-size: 0.85rem; color: var(--gta-pink); font-weight: 700;">
+                                📍 Reported Lost At: ${escapeHTML(match.lost.location)} • 📁 ${escapeHTML(match.lost.category)}
+                            </p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">
+                                ${escapeHTML(match.lost.description)}
+                            </p>
+                        </div>
+                        <div class="match-reasons">
+                            <strong>Why it matches:</strong> ${match.reasons.map(escapeHTML).join(" • ")}
+                        </div>
+                        <div style="padding-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.08);">
+                            <span style="font-size: 0.85rem; font-weight: 800; color: #fff;">
+                                ✉️ Owner Contact: <span style="color: var(--gta-cyan);">${escapeHTML(match.lost.contact_info)}</span>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+        }).join("");
+
+        DOM.radarAlertModal.removeAttribute("hidden");
+        DOM.radarAlertModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeRadarAlertModal() {
+        if (!DOM.radarAlertModal) return;
+        DOM.radarAlertModal.setAttribute("hidden", "true");
+        DOM.radarAlertModal.setAttribute("aria-hidden", "true");
+    }
+
+    /* ------------------------------------------------------------------------
+       6. CLAIM MODAL OPERATIONS (SECURITY VERIFICATION)
        ------------------------------------------------------------------------ */
 
     function openClaimModal(itemId) {
@@ -224,8 +336,8 @@
 
         if (DOM.modalItemSummary) {
             DOM.modalItemSummary.innerHTML = `
-                <strong>Item:</strong> ${escapeHTML(item.title)}<br>
-                <strong>Found At:</strong> ${escapeHTML(item.location)} (${escapeHTML(item.category)})
+                <strong style="color: #fff;">Item:</strong> ${escapeHTML(item.title)}<br>
+                <strong style="color: #fff;">Found At:</strong> ${escapeHTML(item.location)} (${escapeHTML(item.category)})
             `;
         }
         if (DOM.modalSecurityQuestion) {
@@ -248,11 +360,11 @@
     }
 
     /* ------------------------------------------------------------------------
-       6. EVENT LISTENERS
+       7. EVENT LISTENERS
        ------------------------------------------------------------------------ */
 
     function attachEventListeners() {
-        // --- 1. Lost Form Submission (lost.html) ---
+        // --- 1. Lost Form Submission (lost.html) with Instant Match Alert ---
         if (DOM.formLost) {
             DOM.formLost.addEventListener("submit", async (e) => {
                 e.preventDefault();
@@ -270,14 +382,37 @@
                 try {
                     if (submitBtn) {
                         submitBtn.disabled = true;
-                        submitBtn.innerHTML = "<span>Saving...</span>";
+                        submitBtn.innerHTML = "<span>SCANNING &amp; SAVING...</span>";
                     }
 
                     const created = await window.CampusAPI.createLostItem(formData);
                     AppState.lostItems.unshift(created);
                     renderLostItems();
                     DOM.formLost.reset();
-                    showToast("Lost item report submitted successfully!", "success");
+
+                    // Targeted Heuristic Evaluation: Compare newly filed lost report against ALL active found items
+                    const targetMatches = [];
+                    if (window.MatcherEngine && typeof window.MatcherEngine.evaluatePair === "function") {
+                        for (const foundItem of AppState.foundItems) {
+                            const evalResult = window.MatcherEngine.evaluatePair(created, foundItem);
+                            if (evalResult.score >= 40) {
+                                targetMatches.push({
+                                    lost: created,
+                                    found: foundItem,
+                                    ...evalResult
+                                });
+                            }
+                        }
+                        targetMatches.sort((a, b) => b.score - a.score);
+                    }
+
+                    // If matches exist, pop up the celebration alert!
+                    if (targetMatches.length > 0) {
+                        openRadarAlertModal(targetMatches, "lost");
+                    } else {
+                        showToast("Lost report logged. Our radar is actively scanning for matches!", "success");
+                    }
+
                     triggerMatchingScan();
                 } catch (err) {
                     showToast(`Failed to submit: ${err.message}`, "error");
@@ -290,7 +425,7 @@
             });
         }
 
-        // --- 2. Found Form Submission (found.html) ---
+        // --- 2. Found Form Submission (found.html) with Instant Match Alert ---
         if (DOM.formFound) {
             DOM.formFound.addEventListener("submit", async (e) => {
                 e.preventDefault();
@@ -308,14 +443,37 @@
                 try {
                     if (submitBtn) {
                         submitBtn.disabled = true;
-                        submitBtn.innerHTML = "<span>Saving...</span>";
+                        submitBtn.innerHTML = "<span>SCANNING &amp; SAVING...</span>";
                     }
 
                     const created = await window.CampusAPI.createFoundItem(formData);
                     AppState.foundItems.unshift(created);
                     renderFoundItems();
                     DOM.formFound.reset();
-                    showToast("Found item logged! Thank you for your honesty.", "success");
+
+                    // Targeted Heuristic Evaluation: Compare newly reported found item against ALL active lost reports
+                    const targetMatches = [];
+                    if (window.MatcherEngine && typeof window.MatcherEngine.evaluatePair === "function") {
+                        for (const lostItem of AppState.lostItems) {
+                            const evalResult = window.MatcherEngine.evaluatePair(lostItem, created);
+                            if (evalResult.score >= 40) {
+                                targetMatches.push({
+                                    lost: lostItem,
+                                    found: created,
+                                    ...evalResult
+                                });
+                            }
+                        }
+                        targetMatches.sort((a, b) => b.score - a.score);
+                    }
+
+                    // If matches exist, pop up the celebration alert!
+                    if (targetMatches.length > 0) {
+                        openRadarAlertModal(targetMatches, "found");
+                    } else {
+                        showToast("Found item logged safely! Thank you for your honesty.", "success");
+                    }
+
                     triggerMatchingScan();
                 } catch (err) {
                     showToast(`Failed to submit: ${err.message}`, "error");
@@ -361,11 +519,45 @@
             });
         }
 
-        // --- 5. Modal Close Handlers ---
+        // --- 5. Event Delegation for "Claim from Instant Radar Alert" ---
+        document.addEventListener("click", (e) => {
+            const radarClaimBtn = e.target.closest(".btn-claim-from-radar");
+            if (radarClaimBtn) {
+                const foundId = radarClaimBtn.getAttribute("data-found-id");
+                closeRadarAlertModal();
+                // If on lost.html, navigate to found.html with the claim or prompt them
+                if (window.location.pathname.includes("lost.html")) {
+                    window.location.href = `found.html?claim=${foundId}`;
+                } else {
+                    openClaimModal(foundId);
+                }
+            }
+        });
+
+        // Auto-open claim modal if URL contains ?claim=uuid
+        const urlParams = new URLSearchParams(window.location.search);
+        const claimParamId = urlParams.get("claim");
+        if (claimParamId && DOM.pageType === "found") {
+            setTimeout(() => openClaimModal(claimParamId), 400);
+        }
+
+        // --- 6. Radar Alert Modal Close Handlers ---
+        if (DOM.radarModalCloseBtn) {
+            DOM.radarModalCloseBtn.addEventListener("click", closeRadarAlertModal);
+        }
+        if (DOM.radarModalDismissBtn) {
+            DOM.radarModalDismissBtn.addEventListener("click", closeRadarAlertModal);
+        }
+        if (DOM.radarAlertModal) {
+            DOM.radarAlertModal.addEventListener("click", (e) => {
+                if (e.target === DOM.radarAlertModal) closeRadarAlertModal();
+            });
+        }
+
+        // --- 7. Security Claim Modal Handlers ---
         if (DOM.modalCloseBtn) {
             DOM.modalCloseBtn.addEventListener("click", closeClaimModal);
         }
-
         if (DOM.claimModal) {
             DOM.claimModal.addEventListener("click", (e) => {
                 if (e.target === DOM.claimModal) closeClaimModal();
@@ -373,8 +565,12 @@
         }
 
         document.addEventListener("keydown", (e) => {
-            if (e.key === "Escape" && DOM.claimModal && !DOM.claimModal.hasAttribute("hidden")) {
-                closeClaimModal();
+            if (e.key === "Escape") {
+                if (DOM.radarAlertModal && !DOM.radarAlertModal.hasAttribute("hidden")) {
+                    closeRadarAlertModal();
+                } else if (DOM.claimModal && !DOM.claimModal.hasAttribute("hidden")) {
+                    closeClaimModal();
+                }
             }
         });
 
@@ -390,22 +586,22 @@
                     return;
                 }
 
-                showToast("Claim proof submitted! Finder/Security notified.", "success");
+                showToast("Claim proof submitted! Finder/Security will verify your answer.", "success");
                 closeClaimModal();
             });
         }
 
-        // --- 6. Matching Engine Refresh Trigger ---
+        // --- 8. Matching Engine Refresh Trigger ---
         if (DOM.btnRunMatching) {
             DOM.btnRunMatching.addEventListener("click", () => {
                 triggerMatchingScan();
-                showToast("Match scan updated!", "info");
+                showToast("Radar match scan refreshed!", "info");
             });
         }
     }
 
     /**
-     * Runs the heuristic matching scan and renders into container
+     * Runs the heuristic matching scan across all items and renders into container
      */
     function triggerMatchingScan() {
         if (!DOM.matchesContainer) return;
@@ -417,7 +613,7 @@
     }
 
     /* ------------------------------------------------------------------------
-       7. INITIALIZATION LIFECYCLE
+       8. INITIALIZATION LIFECYCLE
        ------------------------------------------------------------------------ */
     async function initApp() {
         attachEventListeners();
@@ -453,7 +649,8 @@
 
     window.CampusApp = {
         getState: () => AppState,
-        triggerMatchingScan
+        triggerMatchingScan,
+        openRadarAlertModal
     };
 
 })();

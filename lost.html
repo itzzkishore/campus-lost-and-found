@@ -221,6 +221,29 @@
 
     </main>
 
+    <!-- ======================================================================
+         INSTANT RADAR MATCH ALERT MODAL
+         Appears immediately when a user submits a report if matches are found!
+         ====================================================================== -->
+    <div id="radar-alert-modal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-labelledby="radar-modal-title">
+        <div class="modal-dialog modal-dialog-large">
+            <div class="celebration-header">
+                <span class="celebration-badge">⚡ RADAR TARGET LOCK // MATCH DETECTED</span>
+                <h3 id="radar-modal-title" class="celebration-title">Potential Matches Found on Campus!</h3>
+                <p class="celebration-subtitle">Our heuristic algorithm identified discovered items matching your report.</p>
+                <button type="button" class="btn-close" id="radar-modal-close-btn" aria-label="Close dialog" style="position: absolute; top: 1.25rem; right: 1.5rem; color: #fff;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="radar-matches-list" class="instant-matches-list">
+                    <!-- Populated dynamically via JS -->
+                </div>
+                <button type="button" class="btn btn-outline w-100" id="radar-modal-dismiss-btn">
+                    Acknowledge &amp; Continue
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Container -->
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 

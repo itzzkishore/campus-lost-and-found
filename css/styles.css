@@ -1041,6 +1041,80 @@ body::after {
     animation: gtaModalSlide 0.25s ease-out;
 }
 
+/* GTA 6 Instant Radar Match Alert Modal */
+.modal-dialog-large {
+    max-width: 680px;
+}
+
+.celebration-header {
+    background: linear-gradient(135deg, rgba(255, 0, 127, 0.95) 0%, rgba(114, 9, 183, 0.95) 50%, rgba(0, 240, 255, 0.95) 100%);
+    padding: 1.75rem;
+    text-align: center;
+    position: relative;
+    border-bottom: 2px solid var(--gta-pink);
+    box-shadow: 0 0 25px rgba(255, 0, 127, 0.4);
+}
+
+.celebration-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(10, 6, 22, 0.6);
+    border: 1px solid var(--gta-cyan);
+    color: var(--gta-cyan);
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-full);
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.6rem;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+}
+
+.celebration-title {
+    font-family: var(--font-heading);
+    font-size: 1.65rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #ffffff;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
+    margin-bottom: 0.35rem;
+}
+
+.celebration-subtitle {
+    font-size: 0.92rem;
+    color: #e2e8f0;
+    font-weight: 600;
+}
+
+.instant-matches-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 0.35rem;
+}
+
+.instant-match-item {
+    background: rgba(22, 14, 46, 0.85);
+    border: 1.5px solid rgba(255, 0, 127, 0.35);
+    border-radius: var(--radius-md);
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    transition: var(--transition);
+}
+
+.instant-match-item:hover {
+    border-color: var(--gta-cyan);
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.35);
+    background: rgba(26, 17, 54, 0.95);
+}
+
 @keyframes gtaModalSlide {
     from { transform: translateY(30px) scale(0.95); opacity: 0; }
     to { transform: translateY(0) scale(1); opacity: 1; }
