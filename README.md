@@ -160,3 +160,4 @@ git push -u origin main
 | **Why Jaccard Similarity instead of `.includes()`?** | `.includes()` requires exact substring matches and fails on variations in word order or extra adjectives; Jaccard compares token sets symmetrically. |
 | **What is Event Delegation in `app.js`?** | Attaching a single listener to the parent card grid (`e.target.closest`) to handle dynamic buttons without memory leaks. |
 | **Why load script tags before `</body>`?** | Ensures the DOM is fully constructed before JavaScript queries elements, eliminating null reference errors and speeding up FCP. |
+
