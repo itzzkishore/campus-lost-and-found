@@ -113,6 +113,193 @@ body {
     align-items: center;
 }
 
+.nav-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    transition: var(--transition);
+}
+
+.nav-back-btn:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: var(--primary-light);
+}
+
+/* --------------------------------------------------------------------------
+   3.1 LANDING PAGE PORTAL CARDS (INDEX.HTML)
+   Two-choice hero portal for clean user routing.
+   -------------------------------------------------------------------------- */
+.landing-hero {
+    min-height: calc(100vh - 85px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.landing-header {
+    max-width: 650px;
+    margin-bottom: 3rem;
+}
+
+.landing-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.35rem 0.85rem;
+    border-radius: var(--radius-full);
+    margin-bottom: 1rem;
+}
+
+.landing-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin-bottom: 0.85rem;
+}
+
+.landing-subtitle {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.landing-choices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 420px));
+    gap: 2rem;
+    width: 100%;
+    max-width: 900px;
+    justify-content: center;
+}
+
+.portal-choice-card {
+    background: var(--bg-surface);
+    border-radius: var(--radius-lg);
+    border: 2px solid var(--border-color);
+    padding: 2.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.portal-choice-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-xl);
+}
+
+.portal-choice-card.lost-choice {
+    border-top: 6px solid var(--lost-color);
+}
+
+.portal-choice-card.lost-choice:hover {
+    border-color: var(--lost-color);
+}
+
+.portal-choice-card.found-choice {
+    border-top: 6px solid var(--found-color);
+}
+
+.portal-choice-card.found-choice:hover {
+    border-color: var(--found-color);
+}
+
+.portal-icon-wrapper {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.75rem;
+    margin-bottom: 1.5rem;
+    transition: var(--transition);
+}
+
+.lost-choice .portal-icon-wrapper {
+    background: var(--lost-bg);
+}
+
+.found-choice .portal-icon-wrapper {
+    background: var(--found-bg);
+}
+
+.portal-choice-card:hover .portal-icon-wrapper {
+    transform: scale(1.1);
+}
+
+.portal-card-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.6rem;
+}
+
+.portal-card-desc {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 1.75rem;
+    flex-grow: 1;
+}
+
+.portal-action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 0.8rem 1.5rem;
+    border-radius: var(--radius-md);
+    width: 100%;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+.lost-choice .portal-action-pill {
+    background: var(--lost-color);
+    color: #ffffff;
+}
+
+.lost-choice:hover .portal-action-pill {
+    background: #c2410c;
+}
+
+.found-choice .portal-action-pill {
+    background: var(--found-color);
+    color: #ffffff;
+}
+
+.found-choice:hover .portal-action-pill {
+    background: #047857;
+}
+
 .logo-group {
     display: flex;
     align-items: center;
