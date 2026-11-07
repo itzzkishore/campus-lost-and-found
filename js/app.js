@@ -3,7 +3,8 @@
  * CAMPUS LOST & FOUND MATCHING ENGINE - APPLICATION CONTROLLER
  * Supports Multi-Page Architecture (index.html, lost.html, found.html)
  * Features Instant Match Radar Alerts, Status Lifecycle (Active vs Resolved),
- * Anti-Fraud Ownership Claims, and Heuristic Matching
+ * Anti-Fraud Ownership Claims, Image Upload with Client-Side Canvas Compression,
+ * and Heuristic Matching
  * ============================================================================
  */
 
@@ -23,6 +24,9 @@
         selectedClaimItem: null
     };
 
+    // In-memory hold for currently selected/compressed image
+    let currentUploadedImage = null;
+
     /* ------------------------------------------------------------------------
        2. DOM ELEMENT REFERENCES (CACHED WITH DEFENSIVE CHECKS)
        ------------------------------------------------------------------------ */
@@ -35,12 +39,22 @@
         btnSubmitLost: document.getElementById("submit-lost-btn"),
         gridLost: document.getElementById("lost-items-grid"),
         countLost: document.getElementById("count-lost"),
+        fileInputLost: document.getElementById("lost-image"),
+        dropzoneLost: document.getElementById("lost-dropzone"),
+        previewBoxLost: document.getElementById("lost-image-preview"),
+        previewImgLost: document.getElementById("lost-preview-img"),
+        removeImgLost: document.getElementById("lost-remove-img"),
 
         // Found Item elements (found.html)
         formFound: document.getElementById("form-found"),
         btnSubmitFound: document.getElementById("submit-found-btn"),
         gridFound: document.getElementById("found-items-grid"),
         countFound: document.getElementById("count-found"),
+        fileInputFound: document.getElementById("found-image"),
+        dropzoneFound: document.getElementById("found-dropzone"),
+        previewBoxFound: document.getElementById("found-image-preview"),
+        previewImgFound: document.getElementById("found-preview-img"),
+        removeImgFound: document.getElementById("found-remove-img"),
 
         // Filters Toolbar
         filterSearch: document.getElementById("filter-search"),
@@ -73,7 +87,7 @@
     };
 
     /* ------------------------------------------------------------------------
-       3. UTILITIES: SANITIZATION, RELATIVE DATES, TOAST NOTIFICATIONS
+       3. UTILITIES: SANITIZATION, RELATIVE DATES, CANVAS COMPRESSION
        ------------------------------------------------------------------------ */
 
     function escapeHTML(str) {
@@ -120,32 +134,73 @@
         }, 3500);
     }
 
+    /**
+     * Client-side Image Compression using HTML5 Canvas.
+     * Shrinks multi-megabyte smartphone photos down to lightweight JPEG Base64 (~40KB).
+     * @param {File} file - Raw user image file
+     * @param {number} maxDimension - Max width/height in px (Default: 600)
+     * @param {number} quality - JPEG quality 0.0 - 1.0 (Default: 0.75)
+     * @returns {Promise<string>} Base64 Data URL
+     */
+    function compressImageFile(file, maxDimension = 600, quality = 0.75) {
+        return new Promise((resolve, reject) => {
+            if (!file || !file.type.startsWith("image/")) {
+                return reject(new Error("Please upload a valid image file."));
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+
+                    const canvas = document.createElement("canvas");
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const base64Data = canvas.toDataURL("image/jpeg", quality);
+                    resolve(base64Data);
+                };
+                img.onerror = () => reject(new Error("Failed to decode image file."));
+                img.src = e.target.result;
+            };
+            reader.onerror = () => reject(new Error("Failed to read image file."));
+            reader.readAsDataURL(file);
+        });
+    }
+
     /* ------------------------------------------------------------------------
-       4. DATA FILTERING & RENDERING (WITH STATUS SUPPORT)
+       4. DATA FILTERING & RENDERING (WITH IMAGE SUPPORT)
        ------------------------------------------------------------------------ */
 
     function getFilteredItems(items) {
         if (!Array.isArray(items)) return [];
         return items.filter((item) => {
-            // Status filter: active | resolved | ALL
             if (AppState.filterStatus === "active" && item.status === "resolved") {
                 return false;
             }
             if (AppState.filterStatus === "resolved" && item.status !== "resolved") {
                 return false;
             }
-
-            // Category filter
             if (AppState.filterCategory !== "ALL" && item.category !== AppState.filterCategory) {
                 return false;
             }
-
-            // Location filter
             if (AppState.filterLocation !== "ALL" && item.location !== AppState.filterLocation) {
                 return false;
             }
-
-            // Text search query
             if (AppState.searchQuery.trim() !== "") {
                 const query = AppState.searchQuery.toLowerCase();
                 const titleMatch = item.title && item.title.toLowerCase().includes(query);
@@ -189,6 +244,13 @@
                             </div>
                             <span class="item-date">${formatRelativeTime(item.created_at)}</span>
                         </div>
+                        
+                        ${item.image_url ? `
+                            <div class="item-card-image">
+                                <img src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}" loading="lazy">
+                            </div>
+                        ` : ""}
+
                         <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
                         <p class="item-location">📍 ${escapeHTML(item.location)}</p>
                         <p class="item-description">${escapeHTML(item.description)}</p>
@@ -243,6 +305,13 @@
                             </div>
                             <span class="item-date">${formatRelativeTime(item.created_at)}</span>
                         </div>
+
+                        ${item.image_url ? `
+                            <div class="item-card-image">
+                                <img src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}" loading="lazy">
+                            </div>
+                        ` : ""}
+
                         <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
                         <p class="item-location">📍 ${escapeHTML(item.location)}</p>
                         <p class="item-description">${escapeHTML(item.description)}</p>
@@ -302,6 +371,13 @@
                                 ${formatRelativeTime(match.found.created_at)}
                             </span>
                         </div>
+
+                        ${match.found.image_url ? `
+                            <div class="item-card-image" style="height: 140px; margin-top: 0.5rem;">
+                                <img src="${escapeHTML(match.found.image_url)}" alt="${escapeHTML(match.found.title)}" loading="lazy">
+                            </div>
+                        ` : ""}
+
                         <div>
                             <h4 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">
                                 ${escapeHTML(match.found.title)}
@@ -334,6 +410,13 @@
                                 ${formatRelativeTime(match.lost.created_at)}
                             </span>
                         </div>
+
+                        ${match.lost.image_url ? `
+                            <div class="item-card-image" style="height: 140px; margin-top: 0.5rem;">
+                                <img src="${escapeHTML(match.lost.image_url)}" alt="${escapeHTML(match.lost.title)}" loading="lazy">
+                            </div>
+                        ` : ""}
+
                         <div>
                             <h4 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">
                                 ${escapeHTML(match.lost.title)}
@@ -411,7 +494,79 @@
        7. EVENT LISTENERS
        ------------------------------------------------------------------------ */
 
+    /**
+     * Helper to wire up drag-and-drop & file picking for an image upload zone
+     */
+    function setupImageUpload(fileInput, dropzone, previewBox, previewImg, removeBtn) {
+        if (!fileInput || !dropzone) return;
+
+        const handleFile = async (file) => {
+            if (!file || !file.type.startsWith("image/")) {
+                showToast("Please select a valid image file (PNG, JPG, WEBP).", "error");
+                return;
+            }
+            try {
+                showToast("Compressing photo for radar...", "info");
+                const compressedBase64 = await compressImageFile(file);
+                currentUploadedImage = compressedBase64;
+                if (previewImg) previewImg.src = compressedBase64;
+                if (previewBox) previewBox.removeAttribute("hidden");
+                dropzone.style.display = "none";
+                showToast("Photo attached & optimized!", "success");
+            } catch (err) {
+                showToast("Failed to process photo: " + err.message, "error");
+            }
+        };
+
+        fileInput.addEventListener("change", (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Drag and drop handlers
+        ["dragenter", "dragover"].forEach((eventName) => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.add("drag-over");
+            });
+        });
+        ["dragleave", "drop"].forEach((eventName) => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.remove("drag-over");
+            });
+        });
+        dropzone.addEventListener("drop", (e) => {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        if (removeBtn) {
+            removeBtn.addEventListener("click", () => {
+                currentUploadedImage = null;
+                fileInput.value = "";
+                if (previewImg) previewImg.src = "";
+                if (previewBox) previewBox.setAttribute("hidden", "true");
+                dropzone.style.display = "flex";
+            });
+        }
+    }
+
+    function resetImageUpload(fileInput, dropzone, previewBox, previewImg) {
+        currentUploadedImage = null;
+        if (fileInput) fileInput.value = "";
+        if (previewImg) previewImg.src = "";
+        if (previewBox) previewBox.setAttribute("hidden", "true");
+        if (dropzone) dropzone.style.display = "flex";
+    }
+
     function attachEventListeners() {
+        // Setup image upload for lost.html & found.html
+        setupImageUpload(DOM.fileInputLost, DOM.dropzoneLost, DOM.previewBoxLost, DOM.previewImgLost, DOM.removeImgLost);
+        setupImageUpload(DOM.fileInputFound, DOM.dropzoneFound, DOM.previewBoxFound, DOM.previewImgFound, DOM.removeImgFound);
+
         // --- 1. Lost Form Submission ---
         if (DOM.formLost) {
             DOM.formLost.addEventListener("submit", async (e) => {
@@ -424,7 +579,8 @@
                     category: document.getElementById("lost-category").value,
                     location: document.getElementById("lost-location").value,
                     description: document.getElementById("lost-description").value,
-                    contact_info: document.getElementById("lost-contact").value
+                    contact_info: document.getElementById("lost-contact").value,
+                    image_url: currentUploadedImage
                 };
 
                 try {
@@ -437,6 +593,7 @@
                     AppState.lostItems.unshift(created);
                     renderLostItems();
                     DOM.formLost.reset();
+                    resetImageUpload(DOM.fileInputLost, DOM.dropzoneLost, DOM.previewBoxLost, DOM.previewImgLost);
 
                     // Targeted Heuristic Evaluation (exclude resolved items)
                     const targetMatches = [];
@@ -485,7 +642,8 @@
                     category: document.getElementById("found-category").value,
                     location: document.getElementById("found-location").value,
                     description: document.getElementById("found-description").value,
-                    security_question: document.getElementById("found-security").value
+                    security_question: document.getElementById("found-security").value,
+                    image_url: currentUploadedImage
                 };
 
                 try {
@@ -498,6 +656,7 @@
                     AppState.foundItems.unshift(created);
                     renderFoundItems();
                     DOM.formFound.reset();
+                    resetImageUpload(DOM.fileInputFound, DOM.dropzoneFound, DOM.previewBoxFound, DOM.previewImgFound);
 
                     // Targeted Heuristic Evaluation (exclude resolved items)
                     const targetMatches = [];
@@ -580,7 +739,6 @@
 
                     await window.CampusAPI.updateItemStatus(tableName, itemId, "resolved");
 
-                    // Update in local state
                     const targetList = itemType === "lost" ? AppState.lostItems : AppState.foundItems;
                     const item = targetList.find((i) => i.id === itemId);
                     if (item) item.status = "resolved";

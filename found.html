@@ -118,6 +118,23 @@
                         ></textarea>
                     </div>
 
+                    <!-- Photo Upload with Live Preview -->
+                    <div class="form-group">
+                        <label for="found-image">Item Photo (Optional)</label>
+                        <div class="image-upload-wrapper">
+                            <input type="file" id="found-image" accept="image/*" class="file-input-hidden">
+                            <label for="found-image" class="image-upload-dropzone" id="found-dropzone">
+                                <span class="upload-icon">📷</span>
+                                <span class="upload-text">Click or Drag &amp; Drop Photo Here</span>
+                                <span class="upload-subtext">JPG, PNG, WEBP (Auto-optimized for web)</span>
+                            </label>
+                            <div id="found-image-preview" class="image-preview-box" hidden>
+                                <img src="" alt="Found Item Preview" id="found-preview-img">
+                                <button type="button" class="btn-remove-preview" id="found-remove-img" title="Remove photo">&times;</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Security Ownership Question -->
                     <div class="form-group">
                         <label for="found-security">Security Ownership Question <span class="required">*</span></label>

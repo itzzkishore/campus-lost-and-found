@@ -118,6 +118,23 @@
                         ></textarea>
                     </div>
 
+                    <!-- Photo Upload with Live Preview -->
+                    <div class="form-group">
+                        <label for="lost-image">Item Photo (Optional)</label>
+                        <div class="image-upload-wrapper">
+                            <input type="file" id="lost-image" accept="image/*" class="file-input-hidden">
+                            <label for="lost-image" class="image-upload-dropzone" id="lost-dropzone">
+                                <span class="upload-icon">📷</span>
+                                <span class="upload-text">Click or Drag &amp; Drop Photo Here</span>
+                                <span class="upload-subtext">JPG, PNG, WEBP (Auto-optimized for web)</span>
+                            </label>
+                            <div id="lost-image-preview" class="image-preview-box" hidden>
+                                <img src="" alt="Lost Item Preview" id="lost-preview-img">
+                                <button type="button" class="btn-remove-preview" id="lost-remove-img" title="Remove photo">&times;</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Contact Info -->
                     <div class="form-group">
                         <label for="lost-contact">Your Contact Info (Email or Phone) <span class="required">*</span></label>

@@ -15,7 +15,8 @@ const INITIAL_SEED_LOST = [
         location: "Central Library",
         description: "Has an NASA sticker and a minor dent at the bottom.",
         contact_info: "alex.student@campus.edu",
-        status: "active"
+        status: "active",
+        image_url: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80"
     },
     {
         id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c72",
@@ -25,7 +26,8 @@ const INITIAL_SEED_LOST = [
         location: "Tech Block / Computer Labs",
         description: "Silver chassis, black neoprene sleeve, stickers of GitHub and React.",
         contact_info: "sam99@campus.edu",
-        status: "active"
+        status: "active",
+        image_url: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80"
     },
     {
         id: "d1a8e3f4-7b12-4c89-9a10-2e3f4a5b6c73",
@@ -35,7 +37,8 @@ const INITIAL_SEED_LOST = [
         location: "Main Cafeteria / Canteen",
         description: "Contains student ID card for John Doe and Metro transit pass.",
         contact_info: "+91 98765 12345",
-        status: "active"
+        status: "active",
+        image_url: "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=600&q=80"
     }
 ];
 
@@ -48,7 +51,8 @@ const INITIAL_SEED_FOUND = [
         location: "Central Library",
         description: "Navy blue insulated flask found near 2nd floor reading cubicle.",
         security_question: "What space agency sticker is on the flask?",
-        status: "active"
+        status: "active",
+        image_url: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80"
     },
     {
         id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d82",
@@ -58,7 +62,8 @@ const INITIAL_SEED_FOUND = [
         location: "Tech Block / Computer Labs",
         description: "Found under desk in Computer Lab 3.",
         security_question: "Describe the specific software stickers on the laptop lid.",
-        status: "active"
+        status: "active",
+        image_url: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80"
     },
     {
         id: "f2b9e4a5-8c23-5d90-0b21-3f4a5b6c7d83",
@@ -68,7 +73,8 @@ const INITIAL_SEED_FOUND = [
         location: "Main Cafeteria / Canteen",
         description: "Dark brown/black folding wallet found on the lunch counter.",
         security_question: "What is the full name on the student ID card inside?",
-        status: "active"
+        status: "active",
+        image_url: "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=600&q=80"
     }
 ];
 
@@ -170,7 +176,8 @@ const CampusAPI = {
                             location: item.location,
                             description: item.description.trim(),
                             contact_info: item.contact_info.trim(),
-                            status: "active"
+                            status: "active",
+                            image_url: item.image_url || null
                         }
                     ])
                     .select();
@@ -195,7 +202,8 @@ const CampusAPI = {
             location: item.location,
             description: item.description.trim(),
             contact_info: item.contact_info.trim(),
-            status: "active"
+            status: "active",
+            image_url: item.image_url || null
         };
         currentList.unshift(newItem);
         LocalStore.set("campus_lost_items", currentList);
@@ -204,7 +212,7 @@ const CampusAPI = {
 
     /**
      * Submits a new Found Item report.
-     * @param {Object} item - { title, category, location, description, security_question }
+     * @param {Object} item - { title, category, location, description, security_question, image_url }
      * @returns {Promise<Object>} The persisted record with ID and timestamp
      */
     async createFoundItem(item) {
@@ -220,7 +228,8 @@ const CampusAPI = {
                             location: item.location,
                             description: item.description.trim(),
                             security_question: item.security_question.trim(),
-                            status: "active"
+                            status: "active",
+                            image_url: item.image_url || null
                         }
                     ])
                     .select();
@@ -245,7 +254,8 @@ const CampusAPI = {
             location: item.location,
             description: item.description.trim(),
             security_question: item.security_question.trim(),
-            status: "active"
+            status: "active",
+            image_url: item.image_url || null
         };
         currentList.unshift(newItem);
         LocalStore.set("campus_found_items", currentList);

@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS lost_items (
     location TEXT NOT NULL,
     description TEXT NOT NULL,
     contact_info TEXT NOT NULL,
-    status TEXT DEFAULT 'active' NOT NULL
+    status TEXT DEFAULT 'active' NOT NULL,
+    image_url TEXT
 );
 
 -- 2. CREATE TABLE: found_items
@@ -26,7 +27,8 @@ CREATE TABLE IF NOT EXISTS found_items (
     location TEXT NOT NULL,
     description TEXT NOT NULL,
     security_question TEXT NOT NULL,
-    status TEXT DEFAULT 'active' NOT NULL
+    status TEXT DEFAULT 'active' NOT NULL,
+    image_url TEXT
 );
 
 -- ==========================================================================
