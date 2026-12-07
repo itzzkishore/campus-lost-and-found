@@ -97,10 +97,12 @@ Pairs scoring $\ge 40\%$ are rendered with match badges and diagnostic reasons.
 ```text
 Campus Lost & Found Matching Engine/
 │
-├── index.html              # Semantic HTML5 UI skeleton
-├── supabase_schema.sql     # PostgreSQL DDL & Row-Level Security (RLS)
-├── README.md               # Complete project documentation & viva guide
-├── .gitignore              # Ignored local files
+│   ├── lost.html               # Lost item reporting & matching portal
+│   ├── found.html              # Found item reporting & claim verification portal
+│   ├── index.html              # Landing page portal selector
+│   ├── supabase_schema.sql     # PostgreSQL DDL & Row-Level Security (RLS)
+│   ├── README.md               # Project documentation
+│   ├── .gitignore              # Ignored local files
 │
 ├── css/
 │   └── styles.css          # Design tokens, CSS Grid, Flexbox, & Modals
@@ -148,16 +150,4 @@ git push -u origin main
 2. Navigate to **Settings** -> **Pages**.
 3. Under **Branch**, select `main` and root `/`, then click **Save**.
 4. Your site will be live at `https://<your-username>.github.io/campus-lost-and-found/`!
-
----
-
-## 🎓 Viva Defense / Presentation Quick Reference
-
-| Viva Question | Concise Answer |
-| :--- | :--- |
-| **Why use UUIDs instead of auto-incrementing IDs?** | Avoids enumeration scraping attacks, enables client-side unique ID generation without database lock contention. |
-| **Why is the public anon key safe in frontend code?** | Supabase enforces Row-Level Security (RLS) in PostgreSQL; our policies only permit `SELECT` and `INSERT`, blocking unauthorized updates or deletes. |
-| **Why Jaccard Similarity instead of `.includes()`?** | `.includes()` requires exact substring matches and fails on variations in word order or extra adjectives; Jaccard compares token sets symmetrically. |
-| **What is Event Delegation in `app.js`?** | Attaching a single listener to the parent card grid (`e.target.closest`) to handle dynamic buttons without memory leaks. |
-| **Why load script tags before `</body>`?** | Ensures the DOM is fully constructed before JavaScript queries elements, eliminating null reference errors and speeding up FCP. |
 

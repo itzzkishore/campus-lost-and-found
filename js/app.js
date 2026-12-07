@@ -511,7 +511,7 @@
                 return;
             }
             try {
-                showToast("Compressing photo for radar...", "info");
+                showToast("Optimizing photo...", "info");
                 const compressedBase64 = await compressImageFile(file);
                 currentUploadedImage = compressedBase64;
                 if (previewImg) previewImg.src = compressedBase64;
@@ -620,7 +620,7 @@
                     if (targetMatches.length > 0) {
                         openRadarAlertModal(targetMatches, "lost");
                     } else {
-                        showToast("Lost report logged. Radar actively scanning for matches!", "success");
+                        showToast("Lost report submitted! Scanning for potential matches...", "success");
                     }
 
                     triggerMatchingScan();
@@ -735,7 +735,7 @@
                 const itemId = resolveBtn.getAttribute("data-id");
                 const tableName = itemType === "lost" ? "lost_items" : "found_items";
 
-                const confirmed = window.confirm("Mark this item as Case Closed / Returned? It will be archived and removed from active matching radar scans.");
+                const confirmed = window.confirm("Mark this item as Recovered / Resolved? It will be archived and excluded from active match scans.");
                 if (!confirmed) return;
 
                 const originalLabel = resolveBtn.textContent;
@@ -855,7 +855,7 @@
         if (DOM.btnRunMatching) {
             DOM.btnRunMatching.addEventListener("click", () => {
                 triggerMatchingScan();
-                showToast("Radar match scan refreshed!", "info");
+                showToast("Match scan refreshed!", "info");
             });
         }
     }
