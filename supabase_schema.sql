@@ -8,6 +8,7 @@
 CREATE TABLE IF NOT EXISTS lost_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     title TEXT NOT NULL,
     category TEXT NOT NULL,
     location TEXT NOT NULL,
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS lost_items (
 CREATE TABLE IF NOT EXISTS found_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     title TEXT NOT NULL,
     category TEXT NOT NULL,
     location TEXT NOT NULL,
@@ -31,6 +33,21 @@ CREATE TABLE IF NOT EXISTS found_items (
     image_url TEXT
 );
 
+-- Ensure incident_date exists if tables were created prior to this column
+ALTER TABLE lost_items ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL;
+ALTER TABLE found_items ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL;
+
+-- 3. CREATE TABLE: claims
+-- Stores ownership verification claims submitted against found items.
+CREATE TABLE IF NOT EXISTS claims (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    found_item_id UUID NOT NULL REFERENCES found_items(id) ON DELETE CASCADE,
+    answer TEXT NOT NULL,
+    claimant_contact TEXT NOT NULL,
+    status TEXT DEFAULT 'pending' NOT NULL
+);
+
 -- ==========================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- Supabase enforces security at the PostgreSQL row level.
@@ -38,9 +55,10 @@ CREATE TABLE IF NOT EXISTS found_items (
 -- we grant the anon (public) role read and insert permissions.
 -- ==========================================================================
 
--- Enable Row Level Security on both tables
+-- Enable Row Level Security on all tables
 ALTER TABLE lost_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE found_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE claims ENABLE ROW LEVEL SECURITY;
 
 -- Policies for lost_items
 CREATE POLICY "Allow public read access on lost_items" 
@@ -67,6 +85,20 @@ CREATE POLICY "Allow public insert on found_items"
 
 CREATE POLICY "Allow public update on found_items" 
     ON found_items FOR UPDATE 
+    USING (true)
+    WITH CHECK (true);
+
+-- Policies for claims
+CREATE POLICY "Allow public read access on claims"
+    ON claims FOR SELECT
+    USING (true);
+
+CREATE POLICY "Allow public insert on claims"
+    ON claims FOR INSERT
+    WITH CHECK (true);
+
+CREATE POLICY "Allow public update on claims"
+    ON claims FOR UPDATE
     USING (true)
     WITH CHECK (true);
 

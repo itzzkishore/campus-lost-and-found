@@ -100,6 +100,11 @@
             .replace(/'/g, "&#039;");
     }
 
+    function isSafeImageUrl(url) {
+        if (typeof url !== "string") return false;
+        return url.startsWith("https://") || url.startsWith("data:image/");
+    }
+
     function formatRelativeTime(isoString) {
         try {
             const date = new Date(isoString);
@@ -233,7 +238,7 @@
         DOM.gridLost.innerHTML = filtered.map((item) => {
             const isResolved = item.status === "resolved";
             return `
-                <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${item.id}">
+                <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${escapeHTML(item.id)}">
                     <div class="item-card-top">
                         <div class="item-meta-bar">
                             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
@@ -245,7 +250,7 @@
                             <span class="item-date">${formatRelativeTime(item.created_at)}</span>
                         </div>
                         
-                        ${item.image_url ? `
+                        ${isSafeImageUrl(item.image_url) ? `
                             <div class="item-card-image">
                                 <img src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}" loading="lazy">
                             </div>
@@ -258,7 +263,7 @@
                     <div class="item-card-bottom">
                         <span class="contact-pill">✉️ ${escapeHTML(item.contact_info)}</span>
                         ${!isResolved ? `
-                            <button class="btn-resolve-action btn-mark-resolved" data-item-type="lost" data-id="${item.id}" title="Mark as recovered by owner">
+                            <button class="btn-resolve-action btn-mark-resolved" data-item-type="lost" data-id="${escapeHTML(item.id)}" title="Mark as recovered by owner">
                                 ✓ Mark Recovered
                             </button>
                         ` : `
@@ -294,7 +299,7 @@
         DOM.gridFound.innerHTML = filtered.map((item) => {
             const isResolved = item.status === "resolved";
             return `
-                <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${item.id}">
+                <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${escapeHTML(item.id)}">
                     <div class="item-card-top">
                         <div class="item-meta-bar">
                             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
@@ -306,7 +311,7 @@
                             <span class="item-date">${formatRelativeTime(item.created_at)}</span>
                         </div>
 
-                        ${item.image_url ? `
+                        ${isSafeImageUrl(item.image_url) ? `
                             <div class="item-card-image">
                                 <img src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}" loading="lazy">
                             </div>
@@ -318,10 +323,10 @@
                     </div>
                     <div class="item-card-bottom">
                         ${!isResolved ? `
-                            <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${item.id}" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">
+                            <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${escapeHTML(item.id)}" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">
                                 🛡️ Claim This Item
                             </button>
-                            <button class="btn-resolve-action btn-mark-resolved" data-item-type="found" data-id="${item.id}" title="Mark as returned to owner">
+                            <button class="btn-resolve-action btn-mark-resolved" data-item-type="found" data-id="${escapeHTML(item.id)}" title="Mark as returned to owner">
                                 ✓ Case Closed
                             </button>
                         ` : `
@@ -372,7 +377,7 @@
                             </span>
                         </div>
 
-                        ${match.found.image_url ? `
+                        ${isSafeImageUrl(match.found.image_url) ? `
                             <div class="item-card-image" style="height: 140px; margin-top: 0.5rem;">
                                 <img src="${escapeHTML(match.found.image_url)}" alt="${escapeHTML(match.found.title)}" loading="lazy">
                             </div>
@@ -393,7 +398,7 @@
                             <strong>Why it matches:</strong> ${match.reasons.map(escapeHTML).join(" • ")}
                         </div>
                         <div style="display: flex; justify-content: flex-end; margin-top: 0.25rem;">
-                            <button type="button" class="btn btn-primary btn-found btn-claim-from-radar" data-found-id="${match.found.id}">
+                            <button type="button" class="btn btn-primary btn-found btn-claim-from-radar" data-found-id="${escapeHTML(match.found.id)}">
                                 🛡️ Claim This Item Now
                             </button>
                         </div>
@@ -411,7 +416,7 @@
                             </span>
                         </div>
 
-                        ${match.lost.image_url ? `
+                        ${isSafeImageUrl(match.lost.image_url) ? `
                             <div class="item-card-image" style="height: 140px; margin-top: 0.5rem;">
                                 <img src="${escapeHTML(match.lost.image_url)}" alt="${escapeHTML(match.lost.title)}" loading="lazy">
                             </div>
@@ -733,6 +738,7 @@
                 const confirmed = window.confirm("Mark this item as Case Closed / Returned? It will be archived and removed from active matching radar scans.");
                 if (!confirmed) return;
 
+                const originalLabel = resolveBtn.textContent;
                 try {
                     resolveBtn.disabled = true;
                     resolveBtn.textContent = "CLOSING...";
@@ -749,7 +755,7 @@
                 } catch (err) {
                     showToast(`Failed to update status: ${err.message}`, "error");
                     resolveBtn.disabled = false;
-                    resolveBtn.textContent = "✓ Mark Resolved";
+                    resolveBtn.textContent = originalLabel;
                 }
             }
         });
@@ -779,13 +785,6 @@
             }
         });
 
-        // Auto-open claim modal if URL contains ?claim=uuid
-        const urlParams = new URLSearchParams(window.location.search);
-        const claimParamId = urlParams.get("claim");
-        if (claimParamId && DOM.pageType === "found") {
-            setTimeout(() => openClaimModal(claimParamId), 400);
-        }
-
         // --- 7. Modal Close Triggers ---
         if (DOM.radarModalCloseBtn) DOM.radarModalCloseBtn.addEventListener("click", closeRadarAlertModal);
         if (DOM.radarModalDismissBtn) DOM.radarModalDismissBtn.addEventListener("click", closeRadarAlertModal);
@@ -814,19 +813,41 @@
 
         // --- 8. Claim Form Submission ---
         if (DOM.claimForm) {
-            DOM.claimForm.addEventListener("submit", (e) => {
+            DOM.claimForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const item = AppState.selectedClaimItem;
                 const answer = DOM.claimAnswer ? DOM.claimAnswer.value.trim() : "";
                 const contact = DOM.claimContact ? DOM.claimContact.value.trim() : "";
+                const submitBtn = DOM.claimForm.querySelector('button[type="submit"]');
+                const originalBtnText = submitBtn ? submitBtn.innerHTML : "";
 
-                if (!answer || !contact) {
+                if (!item || !answer || !contact) {
                     showToast("Please provide both an answer and your contact info.", "error");
                     return;
                 }
 
-                showToast("Claim proof submitted! Finder & Campus Security will verify your answer.", "success");
-                closeClaimModal();
+                try {
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = "<span>SUBMITTING CLAIM...</span>";
+                    }
+
+                    await window.CampusAPI.submitClaim({
+                        found_item_id: item.id,
+                        answer,
+                        claimant_contact: contact
+                    });
+
+                    showToast("Claim proof submitted! Finder & Campus Security will verify your answer.", "success");
+                    closeClaimModal();
+                } catch (err) {
+                    showToast(`Failed to submit claim: ${err.message}`, "error");
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalBtnText;
+                    }
+                }
             });
         }
 
@@ -869,12 +890,21 @@
 
             AppState.lostItems = lost;
             AppState.foundItems = found;
-
-            renderActiveFeeds();
-            triggerMatchingScan();
         } catch (err) {
-            console.error("Initialization failed:", err);
-            showToast("Failed to fetch records. Running in offline fallback.", "error");
+            console.error("Initialization failed, loading offline fallback:", err);
+            AppState.lostItems = window.CampusAPI.getFallbackLostItems();
+            AppState.foundItems = window.CampusAPI.getFallbackFoundItems();
+            showToast("Failed to reach server. Running in offline fallback mode.", "error");
+        }
+
+        renderActiveFeeds();
+        triggerMatchingScan();
+
+        // Auto-open claim modal if URL contains ?claim=uuid (after items are loaded)
+        const urlParams = new URLSearchParams(window.location.search);
+        const claimParamId = urlParams.get("claim");
+        if (claimParamId && DOM.pageType === "found") {
+            openClaimModal(claimParamId);
         }
     }
 

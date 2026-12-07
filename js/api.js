@@ -298,6 +298,63 @@ const CampusAPI = {
             LocalStore.set(storageKey, currentList);
         }
         return targetItem;
+    },
+
+    /**
+     * Returns offline fallback lost items from LocalStore or initial seeds.
+     * @returns {Array}
+     */
+    getFallbackLostItems() {
+        return LocalStore.get("campus_lost_items", INITIAL_SEED_LOST);
+    },
+
+    /**
+     * Returns offline fallback found items from LocalStore or initial seeds.
+     * @returns {Array}
+     */
+    getFallbackFoundItems() {
+        return LocalStore.get("campus_found_items", INITIAL_SEED_FOUND);
+    },
+
+    /**
+     * Persists a claim verification submission for a found item.
+     * Falls back to LocalStore if offline or if the `claims` table isn't provisioned yet.
+     * @param {Object} claim - { found_item_id, answer, claimant_contact }
+     * @returns {Promise<Object>}
+     */
+    async submitClaim(claim) {
+        const payload = {
+            found_item_id: claim.found_item_id,
+            answer: claim.answer.trim(),
+            claimant_contact: claim.claimant_contact.trim(),
+            status: "pending"
+        };
+
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("claims")
+                    .insert([payload])
+                    .select();
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data[0];
+            } catch (err) {
+                console.warn("Could not persist claim to Supabase (falling back to LocalStore):", err.message);
+            }
+        }
+
+        const currentClaims = LocalStore.get("campus_claims", []);
+        const newClaim = {
+            id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "claim-" + Date.now(),
+            created_at: new Date().toISOString(),
+            ...payload
+        };
+        currentClaims.unshift(newClaim);
+        LocalStore.set("campus_claims", currentClaims);
+        return newClaim;
     }
 };
 
