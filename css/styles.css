@@ -678,6 +678,10 @@ body::after {
     background: #000;
 }
 
+.image-preview-box[hidden] {
+    display: none;
+}
+
 .image-preview-box img {
     width: 100%;
     height: 200px;
