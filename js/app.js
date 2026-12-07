@@ -17,11 +17,13 @@
     const AppState = {
         lostItems: [],
         foundItems: [],
+        claims: [],
         searchQuery: "",
         filterCategory: "ALL",
         filterLocation: "ALL",
         filterStatus: "active",   // "active" | "resolved" | "ALL"
-        selectedClaimItem: null
+        selectedClaimItem: null,
+        selectedReviewItemId: null
     };
 
     // In-memory hold for currently selected/compressed image
@@ -81,6 +83,13 @@
         claimForm: document.getElementById("claim-verification-form"),
         claimAnswer: document.getElementById("claim-answer"),
         claimContact: document.getElementById("claim-contact"),
+
+        // Claims Review Modal Elements (found.html)
+        claimsReviewModal: document.getElementById("claims-review-modal"),
+        claimsReviewCloseBtn: document.getElementById("claims-review-close-btn"),
+        claimsReviewItemSummary: document.getElementById("claims-review-item-summary"),
+        claimsReviewQuestion: document.getElementById("claims-review-question"),
+        claimsReviewList: document.getElementById("claims-review-list"),
 
         // Toast Container
         toastContainer: document.getElementById("toast-container")
@@ -298,6 +307,10 @@
 
         DOM.gridFound.innerHTML = filtered.map((item) => {
             const isResolved = item.status === "resolved";
+            const itemClaims = AppState.claims.filter((c) => c.found_item_id === item.id);
+            const pendingCount = itemClaims.filter((c) => c.status === "pending").length;
+            const totalClaimsCount = itemClaims.length;
+
             return `
                 <article class="item-card ${isResolved ? "is-resolved" : ""}" data-id="${escapeHTML(item.id)}">
                     <div class="item-card-top">
@@ -320,11 +333,17 @@
                         <h3 class="item-card-title">${escapeHTML(item.title)}</h3>
                         <p class="item-location">📍 ${escapeHTML(item.location)}</p>
                         <p class="item-description">${escapeHTML(item.description)}</p>
+                        <p style="font-size: 0.8rem; color: var(--gta-cyan); font-weight: 700; margin-top: 0.35rem;">
+                            📦 Handover: ${escapeHTML(item.finder_contact || "Campus Security Desk")}
+                        </p>
                     </div>
                     <div class="item-card-bottom">
                         ${!isResolved ? `
                             <button class="btn btn-primary btn-found btn-claim-action" data-claim-id="${escapeHTML(item.id)}" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">
                                 🛡️ Claim This Item
+                            </button>
+                            <button class="btn-review-claims" data-review-id="${escapeHTML(item.id)}" title="Review submitted ownership claims">
+                                📋 Claims (${pendingCount > 0 ? `${pendingCount} New` : totalClaimsCount})
                             </button>
                             <button class="btn-resolve-action btn-mark-resolved" data-item-type="found" data-id="${escapeHTML(item.id)}" title="Mark as returned to owner">
                                 ✓ Case Closed
@@ -333,6 +352,11 @@
                             <span style="font-size: 0.75rem; color: var(--gta-sunset-gold); font-weight: 800;">
                                 SAFELY RETURNED
                             </span>
+                            ${totalClaimsCount > 0 ? `
+                                <button class="btn-review-claims" data-review-id="${escapeHTML(item.id)}" title="View claim history">
+                                    📋 Claim History (${totalClaimsCount})
+                                </button>
+                            ` : ""}
                         `}
                     </div>
                 </article>
@@ -467,13 +491,18 @@
             showToast("Item details could not be found.", "error");
             return;
         }
+        if (item.status === "resolved") {
+            showToast("This item has already been verified and returned to its owner.", "info");
+            return;
+        }
 
         AppState.selectedClaimItem = item;
 
         if (DOM.modalItemSummary) {
             DOM.modalItemSummary.innerHTML = `
                 <strong style="color: #fff;">Item:</strong> ${escapeHTML(item.title)}<br>
-                <strong style="color: #fff;">Found At:</strong> ${escapeHTML(item.location)} (${escapeHTML(item.category)})
+                <strong style="color: #fff;">Found At:</strong> ${escapeHTML(item.location)} (${escapeHTML(item.category)})<br>
+                <strong style="color: #fff;">Handover Desk / Contact:</strong> ${escapeHTML(item.finder_contact || "Campus Security Desk")}
             `;
         }
         if (DOM.modalSecurityQuestion) {
@@ -493,6 +522,96 @@
         DOM.claimModal.setAttribute("hidden", "true");
         DOM.claimModal.setAttribute("aria-hidden", "true");
         AppState.selectedClaimItem = null;
+    }
+
+    function renderClaimsReviewList(item) {
+        if (!DOM.claimsReviewList || !item) return;
+
+        const claimsForItem = AppState.claims.filter((c) => c.found_item_id === item.id);
+        const isItemResolved = item.status === "resolved";
+
+        if (claimsForItem.length === 0) {
+            DOM.claimsReviewList.innerHTML = `
+                <div class="empty-state" style="padding: 2rem 1rem;">
+                    <p class="empty-icon">📭</p>
+                    <p class="empty-title">No Claims Submitted Yet</p>
+                    <p class="empty-subtitle">When someone clicks "Claim This Item" and answers your security question, their proof will appear here.</p>
+                </div>
+            `;
+            return;
+        }
+
+        DOM.claimsReviewList.innerHTML = claimsForItem.map((claim) => {
+            const status = claim.status || "pending";
+            const badgeClass =
+                status === "approved" ? "claim-status-approved" :
+                status === "rejected" ? "claim-status-rejected" : "claim-status-pending";
+
+            return `
+                <div class="claim-review-item">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                        <span class="claim-status-badge ${badgeClass}">${escapeHTML(status)}</span>
+                        <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">
+                            ${formatRelativeTime(claim.created_at)}
+                        </span>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; font-weight: 800; margin-bottom: 0.2rem;">
+                            Claimant's Answer:
+                        </p>
+                        <p style="color: #fff; font-weight: 600; font-size: 0.95rem;">
+                            ${escapeHTML(claim.answer)}
+                        </p>
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--gta-cyan); font-weight: 700;">
+                        ✉️ Claimant Contact: ${escapeHTML(claim.claimant_contact)}
+                    </div>
+                    ${status === "pending" && !isItemResolved ? `
+                        <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 0.25rem; flex-wrap: wrap;">
+                            <button type="button" class="btn-resolve-action btn-reject-claim" data-claim-id="${escapeHTML(claim.id)}" data-item-id="${escapeHTML(item.id)}">
+                                ✕ Reject
+                            </button>
+                            <button type="button" class="btn btn-primary btn-found btn-approve-claim" data-claim-id="${escapeHTML(claim.id)}" data-item-id="${escapeHTML(item.id)}" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">
+                                ✓ Approve &amp; Mark Returned
+                            </button>
+                        </div>
+                    ` : ""}
+                </div>
+            `;
+        }).join("");
+    }
+
+    function openClaimsReviewModal(itemId) {
+        if (!DOM.claimsReviewModal) return;
+        const item = AppState.foundItems.find((i) => i.id === itemId);
+        if (!item) {
+            showToast("Item details could not be found.", "error");
+            return;
+        }
+
+        AppState.selectedReviewItemId = itemId;
+
+        if (DOM.claimsReviewItemSummary) {
+            DOM.claimsReviewItemSummary.innerHTML = `
+                <strong style="color: #fff;">Item:</strong> ${escapeHTML(item.title)}<br>
+                <strong style="color: #fff;">Found At:</strong> ${escapeHTML(item.location)} (${escapeHTML(item.category)})<br>
+                <strong style="color: #fff;">Handover Desk / Contact:</strong> ${escapeHTML(item.finder_contact || "Campus Security Desk")}
+            `;
+        }
+        if (DOM.claimsReviewQuestion) {
+            DOM.claimsReviewQuestion.textContent = item.security_question || "No security question set.";
+        }
+
+        renderClaimsReviewList(item);
+        DOM.claimsReviewModal.removeAttribute("hidden");
+        DOM.claimsReviewModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeClaimsReviewModal() {
+        if (!DOM.claimsReviewModal) return;
+        DOM.claimsReviewModal.setAttribute("hidden", "true");
+        DOM.claimsReviewModal.setAttribute("aria-hidden", "true");
+        AppState.selectedReviewItemId = null;
     }
 
     /* ------------------------------------------------------------------------
@@ -648,6 +767,7 @@
                     location: document.getElementById("found-location").value,
                     description: document.getElementById("found-description").value,
                     security_question: document.getElementById("found-security").value,
+                    finder_contact: document.getElementById("found-contact").value,
                     image_url: currentUploadedImage
                 };
 
@@ -760,13 +880,85 @@
             }
         });
 
-        // --- 5. Event Delegation for Claim Buttons (found.html) ---
+        // --- 5. Event Delegation for Claim & Review Claims Buttons (found.html) ---
         if (DOM.gridFound) {
             DOM.gridFound.addEventListener("click", (e) => {
                 const claimBtn = e.target.closest(".btn-claim-action");
                 if (claimBtn) {
                     const itemId = claimBtn.getAttribute("data-claim-id");
                     openClaimModal(itemId);
+                    return;
+                }
+                const reviewBtn = e.target.closest(".btn-review-claims");
+                if (reviewBtn) {
+                    const itemId = reviewBtn.getAttribute("data-review-id");
+                    openClaimsReviewModal(itemId);
+                }
+            });
+        }
+
+        // --- 5b. Event Delegation inside Claims Review Modal ---
+        if (DOM.claimsReviewList) {
+            DOM.claimsReviewList.addEventListener("click", async (e) => {
+                const approveBtn = e.target.closest(".btn-approve-claim");
+                const rejectBtn = e.target.closest(".btn-reject-claim");
+
+                if (approveBtn) {
+                    const claimId = approveBtn.getAttribute("data-claim-id");
+                    const itemId = approveBtn.getAttribute("data-item-id");
+                    if (!window.confirm("Approve this claim and mark the item as Returned?")) return;
+
+                    try {
+                        approveBtn.disabled = true;
+                        approveBtn.textContent = "APPROVING...";
+
+                        await window.CampusAPI.updateClaimStatus(claimId, "approved");
+                        await window.CampusAPI.updateItemStatus("found_items", itemId, "resolved");
+
+                        const otherPending = AppState.claims.filter(
+                            (c) => c.found_item_id === itemId && c.id !== claimId && c.status === "pending"
+                        );
+                        await Promise.all(
+                            otherPending.map((c) => window.CampusAPI.updateClaimStatus(c.id, "rejected"))
+                        );
+
+                        AppState.claims.forEach((c) => {
+                            if (c.id === claimId) c.status = "approved";
+                            else if (c.found_item_id === itemId && c.status === "pending") c.status = "rejected";
+                        });
+                        const item = AppState.foundItems.find((i) => i.id === itemId);
+                        if (item) item.status = "resolved";
+
+                        showToast("Claim approved and item marked as Returned!", "success");
+                        renderActiveFeeds();
+                        triggerMatchingScan();
+                        if (item) renderClaimsReviewList(item);
+                    } catch (err) {
+                        showToast(`Failed to approve claim: ${err.message}`, "error");
+                        approveBtn.disabled = false;
+                        approveBtn.textContent = "✓ Approve & Mark Returned";
+                    }
+                } else if (rejectBtn) {
+                    const claimId = rejectBtn.getAttribute("data-claim-id");
+                    const itemId = rejectBtn.getAttribute("data-item-id");
+
+                    try {
+                        rejectBtn.disabled = true;
+                        rejectBtn.textContent = "REJECTING...";
+
+                        await window.CampusAPI.updateClaimStatus(claimId, "rejected");
+                        const targetClaim = AppState.claims.find((c) => c.id === claimId);
+                        if (targetClaim) targetClaim.status = "rejected";
+
+                        showToast("Claim marked as rejected.", "info");
+                        renderFoundItems();
+                        const item = AppState.foundItems.find((i) => i.id === itemId);
+                        if (item) renderClaimsReviewList(item);
+                    } catch (err) {
+                        showToast(`Failed to reject claim: ${err.message}`, "error");
+                        rejectBtn.disabled = false;
+                        rejectBtn.textContent = "✕ Reject";
+                    }
                 }
             });
         }
@@ -801,10 +993,19 @@
             });
         }
 
+        if (DOM.claimsReviewCloseBtn) DOM.claimsReviewCloseBtn.addEventListener("click", closeClaimsReviewModal);
+        if (DOM.claimsReviewModal) {
+            DOM.claimsReviewModal.addEventListener("click", (e) => {
+                if (e.target === DOM.claimsReviewModal) closeClaimsReviewModal();
+            });
+        }
+
         document.addEventListener("keydown", (e) => {
             if (e.key === "Escape") {
                 if (DOM.radarAlertModal && !DOM.radarAlertModal.hasAttribute("hidden")) {
                     closeRadarAlertModal();
+                } else if (DOM.claimsReviewModal && !DOM.claimsReviewModal.hasAttribute("hidden")) {
+                    closeClaimsReviewModal();
                 } else if (DOM.claimModal && !DOM.claimModal.hasAttribute("hidden")) {
                     closeClaimModal();
                 }
@@ -832,13 +1033,18 @@
                         submitBtn.innerHTML = "<span>SUBMITTING CLAIM...</span>";
                     }
 
-                    await window.CampusAPI.submitClaim({
+                    const createdClaim = await window.CampusAPI.submitClaim({
                         found_item_id: item.id,
                         answer,
                         claimant_contact: contact
                     });
 
-                    showToast("Claim proof submitted! Finder & Campus Security will verify your answer.", "success");
+                    if (createdClaim) {
+                        AppState.claims.unshift(createdClaim);
+                        renderFoundItems();
+                    }
+
+                    showToast("Claim proof submitted! Finder / Campus Security can now review your answer.", "success");
                     closeClaimModal();
                 } catch (err) {
                     showToast(`Failed to submit claim: ${err.message}`, "error");
@@ -883,17 +1089,20 @@
         }
 
         try {
-            const [lost, found] = await Promise.all([
+            const [lost, found, claims] = await Promise.all([
                 window.CampusAPI.fetchLostItems(),
-                window.CampusAPI.fetchFoundItems()
+                window.CampusAPI.fetchFoundItems(),
+                window.CampusAPI.fetchClaims()
             ]);
 
             AppState.lostItems = lost;
             AppState.foundItems = found;
+            AppState.claims = claims;
         } catch (err) {
             console.error("Initialization failed, loading offline fallback:", err);
             AppState.lostItems = window.CampusAPI.getFallbackLostItems();
             AppState.foundItems = window.CampusAPI.getFallbackFoundItems();
+            AppState.claims = window.CampusAPI.getFallbackClaims();
             showToast("Failed to reach server. Running in offline fallback mode.", "error");
         }
 

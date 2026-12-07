@@ -29,13 +29,15 @@ CREATE TABLE IF NOT EXISTS found_items (
     location TEXT NOT NULL,
     description TEXT NOT NULL,
     security_question TEXT NOT NULL,
+    finder_contact TEXT DEFAULT 'Campus Security Desk' NOT NULL,
     status TEXT DEFAULT 'active' NOT NULL,
     image_url TEXT
 );
 
--- Ensure incident_date exists if tables were created prior to this column
+-- Ensure columns exist if tables were created prior to schema updates
 ALTER TABLE lost_items ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL;
 ALTER TABLE found_items ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL;
+ALTER TABLE found_items ADD COLUMN IF NOT EXISTS finder_contact TEXT DEFAULT 'Campus Security Desk' NOT NULL;
 
 -- 3. CREATE TABLE: claims
 -- Stores ownership verification claims submitted against found items.
@@ -61,42 +63,51 @@ ALTER TABLE found_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE claims ENABLE ROW LEVEL SECURITY;
 
 -- Policies for lost_items
+DROP POLICY IF EXISTS "Allow public read access on lost_items" ON lost_items;
 CREATE POLICY "Allow public read access on lost_items" 
     ON lost_items FOR SELECT 
     USING (true);
 
+DROP POLICY IF EXISTS "Allow public insert on lost_items" ON lost_items;
 CREATE POLICY "Allow public insert on lost_items" 
     ON lost_items FOR INSERT 
     WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow public update on lost_items" ON lost_items;
 CREATE POLICY "Allow public update on lost_items" 
     ON lost_items FOR UPDATE 
     USING (true)
     WITH CHECK (true);
 
 -- Policies for found_items
+DROP POLICY IF EXISTS "Allow public read access on found_items" ON found_items;
 CREATE POLICY "Allow public read access on found_items" 
     ON found_items FOR SELECT 
     USING (true);
 
+DROP POLICY IF EXISTS "Allow public insert on found_items" ON found_items;
 CREATE POLICY "Allow public insert on found_items" 
     ON found_items FOR INSERT 
     WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow public update on found_items" ON found_items;
 CREATE POLICY "Allow public update on found_items" 
     ON found_items FOR UPDATE 
     USING (true)
     WITH CHECK (true);
 
 -- Policies for claims
+DROP POLICY IF EXISTS "Allow public read access on claims" ON claims;
 CREATE POLICY "Allow public read access on claims"
     ON claims FOR SELECT
     USING (true);
 
+DROP POLICY IF EXISTS "Allow public insert on claims" ON claims;
 CREATE POLICY "Allow public insert on claims"
     ON claims FOR INSERT
     WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow public update on claims" ON claims;
 CREATE POLICY "Allow public update on claims"
     ON claims FOR UPDATE
     USING (true)

@@ -255,7 +255,9 @@
             return String(str)
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
 
         container.innerHTML = matches.map((match) => {
@@ -291,6 +293,15 @@
 
                     <div class="match-reasons">
                         <strong>Match Factors:</strong> ${match.reasons.map(escapeText).join(" • ")}
+                    </div>
+
+                    <div class="match-actions">
+                        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">
+                            📦 Handover: <strong style="color: #fff;">${escapeText(match.found.finder_contact || "Campus Security Desk")}</strong>
+                        </span>
+                        <button type="button" class="btn btn-primary btn-found btn-claim-from-radar" data-found-id="${escapeText(match.found.id)}" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">
+                            🛡️ Claim Found Item
+                        </button>
                     </div>
                 </article>
             `;

@@ -21,8 +21,8 @@ An intelligent, full-stack, rule-based matching engine designed for university c
 3. **Live Campus Explorer Feed**:
    - Tabbed filtering for Lost vs. Found items.
    - Real-time client-side search across item titles, categories, and campus zones.
-4. **Anti-Fraud Claim Verification**:
-   - Interactive modal prompting claimants to answer the finder's security question before release.
+4. **Anti-Fraud Claim Verification & Review**:
+   - Interactive modal prompting claimants to answer the finder's security question, plus a Claims Review workflow to verify proof and mark items as returned.
 5. **Decoupled Serverless Architecture**:
    - Hosted statically on **GitHub Pages** with live database persistence via **Supabase (PostgreSQL)** and automated offline fallback.
 
@@ -60,6 +60,7 @@ An intelligent, full-stack, rule-based matching engine designed for university c
                              |  |   PostgreSQL Database     |  |
                              |  |   - lost_items table      |  |
                              |  |   - found_items table     |  |
+                             |  |   - claims table          |  |
                              |  +---------------------------+  |
                              +---------------------------------+
 ```

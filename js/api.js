@@ -51,6 +51,7 @@ const INITIAL_SEED_FOUND = [
         location: "Central Library",
         description: "Navy blue insulated flask found near 2nd floor reading cubicle.",
         security_question: "What space agency sticker is on the flask?",
+        finder_contact: "Central Library Help Desk",
         status: "active",
         image_url: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80"
     },
@@ -62,6 +63,7 @@ const INITIAL_SEED_FOUND = [
         location: "Tech Block / Computer Labs",
         description: "Found under desk in Computer Lab 3.",
         security_question: "Describe the specific software stickers on the laptop lid.",
+        finder_contact: "Tech Block Lab Assistant (Room 104)",
         status: "active",
         image_url: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80"
     },
@@ -73,6 +75,7 @@ const INITIAL_SEED_FOUND = [
         location: "Main Cafeteria / Canteen",
         description: "Dark brown/black folding wallet found on the lunch counter.",
         security_question: "What is the full name on the student ID card inside?",
+        finder_contact: "Campus Security Main Gate Desk",
         status: "active",
         image_url: "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=600&q=80"
     }
@@ -212,27 +215,39 @@ const CampusAPI = {
 
     /**
      * Submits a new Found Item report.
-     * @param {Object} item - { title, category, location, description, security_question, image_url }
+     * @param {Object} item - { title, category, location, description, security_question, finder_contact, image_url }
      * @returns {Promise<Object>} The persisted record with ID and timestamp
      */
     async createFoundItem(item) {
+        const baseRecord = {
+            title: item.title.trim(),
+            category: item.category,
+            location: item.location,
+            description: item.description.trim(),
+            security_question: item.security_question.trim(),
+            status: "active",
+            image_url: item.image_url || null
+        };
+        const finderContact = item.finder_contact ? item.finder_contact.trim() : "Campus Security Desk";
+
         // Path A: Live Supabase Backend
         if (window.supabaseClient) {
             try {
-                const { data, error } = await window.supabaseClient
+                let { data, error } = await window.supabaseClient
                     .from("found_items")
-                    .insert([
-                        {
-                            title: item.title.trim(),
-                            category: item.category,
-                            location: item.location,
-                            description: item.description.trim(),
-                            security_question: item.security_question.trim(),
-                            status: "active",
-                            image_url: item.image_url || null
-                        }
-                    ])
+                    .insert([{ ...baseRecord, finder_contact: finderContact }])
                     .select();
+
+                // Graceful fallback if DB schema has not yet added finder_contact column
+                if (error && /finder_contact/i.test(error.message)) {
+                    console.warn("found_items.finder_contact column not found yet; retrying insert without it.");
+                    const retry = await window.supabaseClient
+                        .from("found_items")
+                        .insert([baseRecord])
+                        .select();
+                    data = retry.data;
+                    error = retry.error;
+                }
 
                 if (error) {
                     throw new Error(error.message);
@@ -249,13 +264,8 @@ const CampusAPI = {
         const newItem = {
             id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "found-" + Date.now(),
             created_at: new Date().toISOString(),
-            title: item.title.trim(),
-            category: item.category,
-            location: item.location,
-            description: item.description.trim(),
-            security_question: item.security_question.trim(),
-            status: "active",
-            image_url: item.image_url || null
+            ...baseRecord,
+            finder_contact: finderContact
         };
         currentList.unshift(newItem);
         LocalStore.set("campus_found_items", currentList);
@@ -314,6 +324,72 @@ const CampusAPI = {
      */
     getFallbackFoundItems() {
         return LocalStore.get("campus_found_items", INITIAL_SEED_FOUND);
+    },
+
+    /**
+     * Returns offline fallback claims from LocalStore.
+     * @returns {Array}
+     */
+    getFallbackClaims() {
+        return LocalStore.get("campus_claims", []);
+    },
+
+    /**
+     * Fetches all submitted claims ordered by newest first.
+     * Gracefully falls back to LocalStore if the `claims` table is not provisioned yet.
+     * @returns {Promise<Array>}
+     */
+    async fetchClaims() {
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("claims")
+                    .select("*")
+                    .order("created_at", { ascending: false });
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                return data || [];
+            } catch (err) {
+                console.warn("Could not fetch claims from Supabase (using LocalStore fallback):", err.message);
+            }
+        }
+
+        return LocalStore.get("campus_claims", []);
+    },
+
+    /**
+     * Updates a claim's review status ('pending' | 'approved' | 'rejected').
+     * @param {string} claimId
+     * @param {string} status
+     * @returns {Promise<Object>}
+     */
+    async updateClaimStatus(claimId, status) {
+        if (window.supabaseClient) {
+            try {
+                const { data, error } = await window.supabaseClient
+                    .from("claims")
+                    .update({ status })
+                    .eq("id", claimId)
+                    .select();
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+                if (data && data[0]) return data[0];
+            } catch (err) {
+                console.warn("Could not update claim in Supabase (updating LocalStore):", err.message);
+            }
+        }
+
+        const currentClaims = LocalStore.get("campus_claims", []);
+        const target = currentClaims.find((c) => c.id === claimId);
+        if (target) {
+            target.status = status;
+            LocalStore.set("campus_claims", currentClaims);
+        }
+        return target;
     },
 
     /**

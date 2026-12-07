@@ -148,6 +148,19 @@
                         <small class="helper-text">Crucial anti-fraud layer: protects items from false claimants.</small>
                     </div>
 
+                    <!-- Finder Contact / Drop-off Desk -->
+                    <div class="form-group">
+                        <label for="found-contact">Handover Desk / Your Contact Info <span class="required">*</span></label>
+                        <input 
+                            type="text" 
+                            id="found-contact" 
+                            name="finder_contact" 
+                            placeholder="e.g., Campus Security Desk, Library Counter, or your email/phone" 
+                            required
+                        >
+                        <small class="helper-text">Tells the verified owner where to collect the item or how to reach you.</small>
+                    </div>
+
                     <!-- Submit Button -->
                     <button type="submit" class="btn btn-primary btn-found w-100" id="submit-found-btn">
                         <span class="btn-text">Submit Found Item Report</span>
@@ -308,6 +321,30 @@
                         Submit Claim for Verification
                     </button>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         CLAIMS REVIEW & VERIFICATION MODAL (FINDER / SECURITY DESK)
+         ====================================================================== -->
+    <div id="claims-review-modal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-labelledby="claims-review-title">
+        <div class="modal-dialog modal-dialog-large">
+            <div class="modal-header">
+                <h3 id="claims-review-title">Review Submitted Claims</h3>
+                <button type="button" class="btn-close" id="claims-review-close-btn" aria-label="Close dialog">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-item-summary" id="claims-review-item-summary">
+                    <!-- Populated dynamically via JS -->
+                </div>
+                <div class="security-question-box">
+                    <p class="security-label">Expected Security Question:</p>
+                    <p class="security-question-text" id="claims-review-question">Loading question...</p>
+                </div>
+                <div id="claims-review-list" class="instant-matches-list">
+                    <!-- Populated dynamically via JS -->
+                </div>
             </div>
         </div>
     </div>
