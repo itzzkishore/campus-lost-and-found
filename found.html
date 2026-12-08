@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Report a found item on campus with anti-fraud ownership verification questions.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://ywmpasdwqyxnlmajedla.supabase.co; connect-src 'self' https://ywmpasdwqyxnlmajedla.supabase.co;">
     <title>Report Found Item | Campus Lost & Found</title>
 
     <!-- Google Fonts: Righteous (GTA Vice City Display) & Montserrat -->
@@ -113,6 +114,7 @@
                             id="found-description" 
                             name="description" 
                             rows="3" 
+                            maxlength="500"
                             placeholder="General physical description (avoid revealing secret identifying marks)..."
                             required
                         ></textarea>
@@ -142,6 +144,7 @@
                             type="text" 
                             id="found-security" 
                             name="security_question" 
+                            maxlength="150"
                             placeholder="e.g., What sticker is on the back? What is the lockscreen wallpaper?" 
                             required
                         >
@@ -155,6 +158,7 @@
                             type="text" 
                             id="found-contact" 
                             name="finder_contact" 
+                            maxlength="120"
                             placeholder="e.g., Campus Security Desk, Library Counter, or your email/phone" 
                             required
                         >
@@ -304,6 +308,7 @@
                         <textarea 
                             id="claim-answer" 
                             rows="3" 
+                            maxlength="500"
                             placeholder="Provide specific details that only the true owner knows..."
                             required
                         ></textarea>
@@ -313,6 +318,7 @@
                         <input 
                             type="text" 
                             id="claim-contact" 
+                            maxlength="120"
                             placeholder="e.g., student.id@college.edu or +91 98765 43210" 
                             required
                         >

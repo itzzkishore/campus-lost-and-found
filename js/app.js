@@ -111,7 +111,13 @@
 
     function isSafeImageUrl(url) {
         if (typeof url !== "string") return false;
-        return url.startsWith("https://") || url.startsWith("data:image/");
+        return (
+            url.startsWith("data:image/jpeg;base64,") ||
+            url.startsWith("data:image/png;base64,") ||
+            url.startsWith("data:image/webp;base64,") ||
+            url.startsWith("https://images.unsplash.com/") ||
+            url.startsWith("https://ywmpasdwqyxnlmajedla.supabase.co/storage/")
+        );
     }
 
     function formatRelativeTime(isoString) {
@@ -156,10 +162,16 @@
      * @param {number} quality - JPEG quality 0.0 - 1.0 (Default: 0.75)
      * @returns {Promise<string>} Base64 Data URL
      */
+    const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const MAX_RAW_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
     function compressImageFile(file, maxDimension = 600, quality = 0.75) {
         return new Promise((resolve, reject) => {
-            if (!file || !file.type.startsWith("image/")) {
-                return reject(new Error("Please upload a valid image file."));
+            if (!file || !ALLOWED_IMAGE_TYPES.has(file.type)) {
+                return reject(new Error("Only JPG, PNG, and WEBP images are allowed."));
+            }
+            if (file.size > MAX_RAW_FILE_BYTES) {
+                return reject(new Error("Image file must be smaller than 5 MB."));
             }
 
             const reader = new FileReader();
@@ -1124,7 +1136,6 @@
     }
 
     window.CampusApp = {
-        getState: () => AppState,
         triggerMatchingScan,
         openRadarAlertModal
     };

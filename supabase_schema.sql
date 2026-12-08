@@ -39,6 +39,21 @@ ALTER TABLE lost_items ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ DEFAUL
 ALTER TABLE found_items ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ DEFAULT NOW() NOT NULL;
 ALTER TABLE found_items ADD COLUMN IF NOT EXISTS finder_contact TEXT DEFAULT 'Campus Security Desk' NOT NULL;
 
+-- Enforce safe image_url size & prefix bounds (blocks oversized/arbitrary external URLs)
+DO $$
+BEGIN
+    ALTER TABLE lost_items ADD CONSTRAINT lost_image_url_check
+        CHECK (image_url IS NULL OR (char_length(image_url) <= 200000 AND (image_url LIKE 'data:image/%' OR image_url LIKE 'https://images.unsplash.com/%')));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+    ALTER TABLE found_items ADD CONSTRAINT found_image_url_check
+        CHECK (image_url IS NULL OR (char_length(image_url) <= 200000 AND (image_url LIKE 'data:image/%' OR image_url LIKE 'https://images.unsplash.com/%')));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 -- 3. CREATE TABLE: claims
 -- Stores ownership verification claims submitted against found items.
 CREATE TABLE IF NOT EXISTS claims (

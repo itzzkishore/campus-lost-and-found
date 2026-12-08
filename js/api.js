@@ -82,12 +82,13 @@ const INITIAL_SEED_FOUND = [
 ];
 
 /**
- * Local Storage Helper for Offline / Fallback Mode
+ * Session Storage Helper for Offline / Fallback Mode
+ * (Uses sessionStorage so fallback data clears automatically on shared campus PCs)
  */
 const LocalStore = {
     get(key, fallback) {
         try {
-            const raw = localStorage.getItem(key);
+            const raw = sessionStorage.getItem(key);
             return raw ? JSON.parse(raw) : fallback;
         } catch {
             return fallback;
@@ -95,9 +96,9 @@ const LocalStore = {
     },
     set(key, value) {
         try {
-            localStorage.setItem(key, JSON.stringify(value));
+            sessionStorage.setItem(key, JSON.stringify(value));
         } catch (e) {
-            console.error("Failed to persist to localStorage:", e);
+            console.error("Failed to persist to sessionStorage:", e);
         }
     }
 };
@@ -117,8 +118,9 @@ const CampusAPI = {
             try {
                 const { data, error } = await window.supabaseClient
                     .from("lost_items")
-                    .select("*")
-                    .order("created_at", { ascending: false });
+                    .select("id, created_at, title, category, location, description, contact_info, status, image_url")
+                    .order("created_at", { ascending: false })
+                    .limit(100);
 
                 if (error) {
                     throw new Error(error.message);
@@ -144,8 +146,9 @@ const CampusAPI = {
             try {
                 const { data, error } = await window.supabaseClient
                     .from("found_items")
-                    .select("*")
-                    .order("created_at", { ascending: false });
+                    .select("id, created_at, title, category, location, description, security_question, finder_contact, status, image_url")
+                    .order("created_at", { ascending: false })
+                    .limit(100);
 
                 if (error) {
                     throw new Error(error.message);
@@ -344,8 +347,9 @@ const CampusAPI = {
             try {
                 const { data, error } = await window.supabaseClient
                     .from("claims")
-                    .select("*")
-                    .order("created_at", { ascending: false });
+                    .select("id, created_at, found_item_id, answer, claimant_contact, status")
+                    .order("created_at", { ascending: false })
+                    .limit(100);
 
                 if (error) {
                     throw new Error(error.message);

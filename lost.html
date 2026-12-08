@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Report a lost item on campus and check real-time algorithmic matches.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://ywmpasdwqyxnlmajedla.supabase.co; connect-src 'self' https://ywmpasdwqyxnlmajedla.supabase.co;">
     <title>Report Lost Item | Campus Lost & Found</title>
 
     <!-- Google Fonts: Righteous (GTA Vice City Display) & Montserrat -->
@@ -113,6 +114,7 @@
                             id="lost-description" 
                             name="description" 
                             rows="3" 
+                            maxlength="500"
                             placeholder="Color, brand, stickers, scratches, case color, unique traits..."
                             required
                         ></textarea>
@@ -142,6 +144,7 @@
                             type="text" 
                             id="lost-contact" 
                             name="contact_info" 
+                            maxlength="120"
                             placeholder="e.g., student.id@college.edu or +91 98765 43210" 
                             required
                         >
