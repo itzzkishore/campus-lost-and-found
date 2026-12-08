@@ -1,0 +1,71 @@
+<svg width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090614"/>
+      <stop offset="55%" stop-color="#120924"/>
+      <stop offset="100%" stop-color="#071624"/>
+    </linearGradient>
+    <radialGradient id="pinkGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(180 60) scale(360 220)">
+      <stop offset="0%" stop-color="#FF007F" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FF007F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1020 240) scale(380 220)">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="72" y1="100" x2="760" y2="175" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF007F"/>
+      <stop offset="52%" stop-color="#FF8E53"/>
+      <stop offset="100%" stop-color="#FEE140"/>
+    </linearGradient>
+    <linearGradient id="strokeGrad" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF007F" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#7209B7" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0.6"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Surface -->
+  <rect width="1200" height="300" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#pinkGlow)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#cyanGlow)"/>
+  <rect x="1" y="1" width="1198" height="298" rx="17" stroke="url(#strokeGrad)" stroke-width="2"/>
+
+  <!-- Geometric Matching Radar Graphic (Right) -->
+  <g transform="translate(995, 150)" opacity="0.9">
+    <circle cx="0" cy="0" r="92" stroke="#00F0FF" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <circle cx="0" cy="0" r="64" stroke="#FF007F" stroke-opacity="0.35" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="34" stroke="#05F1CD" stroke-opacity="0.45" stroke-width="1.5"/>
+    <line x1="-105" y1="0" x2="105" y2="0" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+    <line x1="0" y1="-105" x2="0" y2="105" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+    <!-- Connection Nodes -->
+    <line x1="-48" y1="-34" x2="46" y2="28" stroke="#00F0FF" stroke-width="2" stroke-opacity="0.7"/>
+    <circle cx="-48" cy="-34" r="7" fill="#FF007F" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="46" cy="28" r="7" fill="#00F0FF" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="0" cy="0" r="6" fill="#FEE140"/>
+  </g>
+
+  <!-- Top Pill -->
+  <rect x="72" y="54" width="256" height="28" rx="14" fill="#1A1136" stroke="#FF007F" stroke-opacity="0.55" stroke-width="1"/>
+  <circle cx="90" cy="68" r="4" fill="#05F1CD"/>
+  <text x="104" y="72" fill="#E2E8F0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4">
+    HEURISTIC RECOVERY PORTAL
+  </text>
+
+  <!-- Project Title -->
+  <text x="72" y="138" fill="url(#titleGrad)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="900" letter-spacing="0.5">
+    Campus Lost &amp; Found
+  </text>
+  <text x="72" y="184" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="38" font-weight="800" letter-spacing="0.5">
+    Matching Engine
+  </text>
+
+  <!-- Punchy 1-Line Tagline -->
+  <text x="72" y="232" fill="#A5A2BB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="500">
+    Real-time weighted heuristic matching, compressed photo evidence, and anti-fraud claim verification.
+  </text>
+</svg>

@@ -1,154 +1,212 @@
-# Campus Lost & Found | Intelligent Matching Engine 🔍
+<div align="center">
 
-[![GitHub Pages](https://img.shields.io/badge/Hosted_On-GitHub_Pages-blue?logo=github)](https://pages.github.com/)
-[![Supabase](https://img.shields.io/badge/Backend-Supabase_PostgreSQL-green?logo=supabase)](https://supabase.com)
-[![JavaScript](https://img.shields.io/badge/Frontend-Vanilla_ES6+-yellow?logo=javascript)](https://developer.mozilla.org/)
-[![CSS3](https://img.shields.io/badge/Styles-CSS3_Grid_&_Flexbox-blue?logo=css3)](https://developer.mozilla.org/)
+<img src="assets/banner.svg" alt="Campus Lost & Found Matching Engine Banner" width="100%">
 
-An intelligent, full-stack, rule-based matching engine designed for university campuses. It connects lost and found reports using weighted heuristic analysis, natural language keyword tokenization, and anti-fraud ownership verification.
+<br><br>
+
+[![Live Site](https://img.shields.io/badge/Live_Site-GitHub_Pages-00f0ff?style=for-the-badge&logo=github&logoColor=white)](https://itzzkishore.github.io/campus-lost-and-found/)
+[![Backend](https://img.shields.io/badge/Backend-Supabase_PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![HTML5](https://img.shields.io/badge/HTML5-Multi--Page-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
+[![CSS3](https://img.shields.io/badge/CSS3-Grid_%26_Flexbox-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
+[![Build](https://img.shields.io/badge/Build-Zero_Dependencies-ff007f?style=for-the-badge)](https://github.com/itzzkishore/campus-lost-and-found)
+
+<p>
+  <a href="#-key-features">Features</a> •
+  <a href="#-system-architecture">Architecture</a> •
+  <a href="#-quick-start">Quick Start</a> •
+  <a href="#-configuration">Configuration</a> •
+  <a href="#-roadmap">Roadmap</a>
+</p>
+
+</div>
 
 ---
 
-## 🌟 Key Features
+Campus lost-and-found workflows usually break down across scattered chat groups and unindexed notice boards, leaving students guessing where to look and making found items vulnerable to false claims. **Campus Lost & Found Matching Engine** solves both problems with a zero-build static web app that scores Lost ↔ Found pairs in real time using weighted heuristics and locks item handovers behind an owner-verification workflow.
 
-1. **Dual Entity Submissions**:
-   - **Lost Item Reports**: Captures category, campus zone, description, and claimant contact info.
-   - **Found Item Reports**: Integrates anti-fraud **Ownership Verification Questions** to prevent wrongful claims.
-2. **Heuristic Matching Engine**:
-   - Computes multi-factor match confidence scores (0% to 100%) in real time.
-   - Leverages **Jaccard Similarity Coefficient** over NLP-tokenized keywords with stop-word elimination.
-   - Detects location proximity across physical campus clusters.
-3. **Live Campus Explorer Feed**:
-   - Tabbed filtering for Lost vs. Found items.
-   - Real-time client-side search across item titles, categories, and campus zones.
-4. **Anti-Fraud Claim Verification & Review**:
-   - Interactive modal prompting claimants to answer the finder's security question, plus a Claims Review workflow to verify proof and mark items as returned.
-5. **Decoupled Serverless Architecture**:
-   - Hosted statically on **GitHub Pages** with live database persistence via **Supabase (PostgreSQL)** and automated offline fallback.
+---
+
+## ✨ Key Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>🔀 Dual Reporting Portals</strong><br>
+      Separate, focused workflows for missing items (<code>lost.html</code>) and recovered items (<code>found.html</code>), launched from a clean portal selector (<code>index.html</code>).
+    </td>
+    <td width="50%" valign="top">
+      <strong>🧠 Weighted Heuristic Matching</strong><br>
+      Cross-checks every active Lost and Found item using Category (35%), Campus Zone Proximity (25%), and Jaccard Keyword Similarity (40%).
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>⚡ Instant Match Alert Modal</strong><br>
+      Immediately evaluates new submissions against opposite active records and pops up matches scoring <code>&ge; 40%</code> with direct claim links.
+    </td>
+    <td width="50%" valign="top">
+      <strong>🛡️ Anti-Fraud Claim &amp; Review Flow</strong><br>
+      Founders set a Security Ownership Question and handover desk; claimants submit proof to <code>claims</code>, and reviewers approve or reject claims in-app.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>📷 Client-Side Photo Compression</strong><br>
+      Drag-and-drop image upload validates JPG/PNG/WEBP files (&le; 5 MB) and downscales via HTML5 <code>&lt;canvas&gt;</code> to lightweight JPEG Base64 strings.
+    </td>
+    <td width="50%" valign="top">
+      <strong>🔄 Status Lifecycle &amp; Offline Fallback</strong><br>
+      Marks recovered items as <code>resolved</code> to exclude them from future scans, and falls back to <code>sessionStorage</code> seed data if the network is unavailable.
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## 🏛️ System Architecture
 
-```text
-+--------------------------------------------------------------+
-|                    Browser / Client Layer                   |
-|                   (Hosted on GitHub Pages)                   |
-|                                                              |
-|   +-------------------+  +-------------------+               |
-|   |  Report Lost Item |  | Report Found Item |               |
-|   +---------+---------+  +---------+---------+               |
-|             |                      |                         |
-|             v                      v                         |
-|   +------------------------------------------------------+   |
-|   |         State Management & DOM Controller            |   |
-|   |                     (app.js)                         |   |
-|   +-------------------+------------------+---------------+   |
-|                       |                  |                   |
-|                       v                  v                   |
-|             +-------------------+  +-------------------+     |
-|             |   Matching Engine |  |  Data Access API  |     |
-|             |    (matcher.js)   |  |     (api.js)      |     |
-|             +-------------------+  +---------+---------+     |
-+----------------------------------------------|---------------+
-                                               | HTTPS / REST
-                                               v
-                             +---------------------------------+
-                             |        Supabase Platform        |
-                             |   PostgREST + Row-Level Security|
-                             |  +---------------------------+  |
-                             |  |   PostgreSQL Database     |  |
-                             |  |   - lost_items table      |  |
-                             |  |   - found_items table     |  |
-                             |  |   - claims table          |  |
-                             |  +---------------------------+  |
-                             +---------------------------------+
+```mermaid
+flowchart LR
+    subgraph Client["Browser Client (GitHub Pages)"]
+        UI["index.html / lost.html / found.html"]
+        APP["js/app.js<br/>State, DOM, Image Compression, Modals"]
+        MATCH["js/matcher.js<br/>Tokenizer, Jaccard &amp; Zone Scoring"]
+        API["js/api.js + js/config.js<br/>CampusAPI &amp; Supabase Client"]
+        FALLBACK["sessionStorage<br/>Offline Seed Fallback"]
+
+        UI --> APP
+        APP --> MATCH
+        APP --> API
+        API -. "On network failure" .-> FALLBACK
+    end
+
+    subgraph Supabase["Supabase Backend (PostgreSQL + PostgREST)"]
+        LOST[("lost_items")]
+        FOUND[("found_items")]
+        CLAIMS[("claims")]
+    end
+
+    API -- "HTTPS SELECT / INSERT / UPDATE" --> LOST
+    API -- "HTTPS SELECT / INSERT / UPDATE" --> FOUND
+    API -- "HTTPS SELECT / INSERT / UPDATE" --> CLAIMS
 ```
 
 ---
 
-## 📐 The Matching Engine Algorithm
+## 🚀 Quick Start
 
-The engine calculates match confidence using a 3-factor weighted heuristic equation:
+### Prerequisites
+- Any modern web browser (Chrome, Edge, Firefox)
+- **Python 3** (or VS Code Live Server) for running a local static server
+- A free [Supabase](https://supabase.com/) project for live PostgreSQL persistence
 
-$$\text{Confidence Score} = S_{\text{category}} (35\%) + S_{\text{location}} (25\%) + S_{\text{keywords}} (40\%)$$
+### 1. Clone the Repository
+```bash
+git clone https://github.com/itzzkishore/campus-lost-and-found.git
+cd campus-lost-and-found
+```
 
-### 1. Category Compatibility ($S_{\text{category}} \le 35\text{ pts}$)
-- Exact match between lost and found categories yields **35 points**.
-- Incompatible categories receive **0 points** (e.g., an umbrella cannot match an electronics item).
+### 2. Provision the Supabase Database
+> [!IMPORTANT]
+> Run the SQL schema before testing live database writes. The script uses `IF NOT EXISTS` and `DROP POLICY IF EXISTS` so it is safe to run multiple times.
 
-### 2. Location Proximity ($S_{\text{location}} \le 25\text{ pts}$)
-- Identical campus zone: **25 points**.
-- Adjacent campus zone cluster (e.g., Tech Block & Computer Labs $\leftrightarrow$ Science Block): **15 points**.
-- Unrelated locations: **0 points**.
+1. Open your project in the **Supabase Dashboard** → **SQL Editor**.
+2. Paste the contents of [`supabase_schema.sql`](./supabase_schema.sql) and click **Run**.
+3. Copy your **Project URL** and **anon public key** from **Project Settings → API** into `js/config.js`.
 
-### 3. Jaccard Keyword Similarity ($S_{\text{keywords}} \le 40\text{ pts}$)
-1. Text is normalized: lowercased, punctuation stripped, and split into tokens.
-2. English stop words (*the, a, is, in, at, with...*) are filtered out using an $\mathcal{O}(1)$ lookup `Set`.
-3. The **Jaccard Similarity Coefficient** evaluates token overlap:
-   $$J(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
-4. Points awarded: $\text{round}(J(A, B) \times 40)$.
+### 3. Run Locally
+```bash
+python -m http.server 8000
+```
+Open `http://localhost:8000` in your browser.
 
-Pairs scoring $\ge 40\%$ are rendered with match badges and diagnostic reasons.
+> [!NOTE]
+> If Supabase is unreachable or unconfigured, `CampusAPI` automatically falls back to `sessionStorage` with built-in sample items (`INITIAL_SEED_LOST` / `INITIAL_SEED_FOUND`) so the UI remains testable offline.
 
 ---
 
-## 📁 Directory Structure
+## 💻 Usage & Examples
+
+### Scoring Formula (`js/matcher.js`)
+Every active Lost ↔ Found pair (`status !== "resolved"`) is scored from `0` to `100` in `MatcherEngine.evaluatePair(lost, found)`:
+
+| Signal | Max Points | Rule |
+| :--- | :---: | :--- |
+| **Category Match** | `35` | `35` if `lost.category === found.category`, else `0` |
+| **Location Proximity** | `25` | `25` for identical zone; `15` for adjacent campus clusters (`LOCATION_CLUSTERS`) |
+| **Keyword Similarity** | `40` | `Math.round(J(A, B) * 40)` over stop-word-filtered tokens with 2× title weight |
+
+Pairs scoring **`>= 40%`** are surfaced by `MatcherEngine.findMatches()`:
+
+```javascript
+// Evaluate all active lost & found pairs (default threshold: 40%)
+const matches = window.MatcherEngine.findMatches(lostItems, foundItems, 40);
+
+// Inspect top match breakdown
+console.log(matches[0].score);     // e.g. 92
+console.log(matches[0].breakdown); // { category: 35, location: 25, keywords: 32 }
+console.log(matches[0].reasons);   // ["Exact Category Match (Electronics)", ...]
+```
+
+### Submitting a Claim (`js/api.js`)
+```javascript
+await window.CampusAPI.submitClaim({
+    found_item_id: item.id,
+    answer: "Naruto wallpaper with a cracked corner",
+    claimant_contact: "student@campus.edu"
+});
+```
+
+---
+
+## 📁 Project Structure
+
+<details>
+<summary>Click to expand annotated directory tree</summary>
 
 ```text
 Campus Lost & Found Matching Engine/
-│
-│   ├── lost.html               # Lost item reporting & matching portal
-│   ├── found.html              # Found item reporting & claim verification portal
-│   ├── index.html              # Landing page portal selector
-│   ├── supabase_schema.sql     # PostgreSQL DDL & Row-Level Security (RLS)
-│   ├── README.md               # Project documentation
-│   ├── .gitignore              # Ignored local files
-│
+├── index.html                  # Landing page portal selector (Lost vs. Found)
+├── lost.html                   # Lost item submission form, matcher results & directory
+├── found.html                  # Found item form, claim modal & claims review modal
+├── supabase_schema.sql         # PostgreSQL DDL (lost_items, found_items, claims) & RLS
+├── README.md                   # Project documentation
+├── assets/
+│   └── banner.svg              # Custom dark-mode SVG hero banner
 ├── css/
-│   └── styles.css          # Design tokens, CSS Grid, Flexbox, & Modals
-│
-└── js/
-    ├── config.js           # Supabase credentials & client initialization
-    ├── api.js              # Asynchronous CRUD queries (fetch & insert)
-    ├── matcher.js          # Heuristic scoring & Jaccard similarity algorithm
-    └── app.js              # DOM operations, event delegation, & state controller
+│   └── styles.css              # Design tokens, glass HUD cards, responsive grids & modals
+├── js/
+│   ├── config.js               # Supabase credentials & client initialization
+│   ├── api.js                  # Async Supabase REST wrapper & sessionStorage fallback
+│   ├── matcher.js              # Tokenizer, Jaccard similarity & heuristic scoring engine
+│   └── app.js                  # State management, Canvas compression, filters & modals
+└── screenshots/                # Desktop UI captures for documentation
 ```
+
+</details>
 
 ---
 
-## 🚀 Quick Setup & Deployment
+## ⚙️ Configuration
 
-### 1. Run Locally
-Simply open `index.html` in any modern web browser:
-```bash
-# Optional: use Python or VS Code Live Server
-python -m http.server 8000
-```
+Client-side settings are defined directly in [`js/config.js`](./js/config.js), [`js/app.js`](./js/app.js), and [`js/matcher.js`](./js/matcher.js) (no `.env` file or bundler required):
 
-### 2. Connect Supabase Database
-1. Go to [Supabase](https://supabase.com) and create a free project.
-2. Open **SQL Editor**, paste the contents of `supabase_schema.sql`, and click **Run**.
-3. In **Project Settings -> API**, copy your **Project URL** and **anon public key**.
-4. Paste them into `js/config.js`:
-   ```javascript
-   const SUPABASE_CONFIG = {
-       SUPABASE_URL: "https://<your-project-ref>.supabase.co",
-       SUPABASE_ANON_KEY: "<your-anon-key>"
-   };
-   ```
+| Variable | Description | Default | Required |
+| :--- | :--- | :--- | :---: |
+| `SUPABASE_CONFIG.SUPABASE_URL` | Root URL of your Supabase project (`js/config.js`) | Configured project URL | Yes (for live DB) |
+| `SUPABASE_CONFIG.SUPABASE_ANON_KEY` | Public `anon` JWT key for Supabase REST (`js/config.js`) | Configured `anon` key | Yes (for live DB) |
+| `MAX_RAW_FILE_BYTES` | Maximum raw upload size before Canvas compression (`js/app.js`) | `5 * 1024 * 1024` (5 MB) | No |
+| `ALLOWED_IMAGE_TYPES` | Permitted MIME types for item photos (`js/app.js`) | `image/jpeg`, `image/png`, `image/webp` | No |
+| `minThreshold` | Minimum confidence score (%) to flag a match (`js/matcher.js`) | `40` | No |
 
-### 3. Deploy to GitHub Pages (Free Hosting)
-```bash
-git init
-git add .
-git commit -m "Initial commit: Campus Lost & Found Matching Engine"
-git branch -M main
-git remote add origin https://github.com/<your-username>/campus-lost-and-found.git
-git push -u origin main
-```
-1. Go to your repository on GitHub.
-2. Navigate to **Settings** -> **Pages**.
-3. Under **Branch**, select `main` and root `/`, then click **Save**.
-4. Your site will be live at `https://<your-username>.github.io/campus-lost-and-found/`!
+> [!TIP]
+> All HTML pages enforce a strict `Content-Security-Policy` `<meta>` tag. If you move your Supabase project to a new URL, update both `js/config.js` and the `connect-src` / `img-src` directives in `index.html`, `lost.html`, and `found.html`.
 
+---
+
+## 🗺️ Roadmap
+
+- [ ] **Campus Authentication & Strict RLS:** Integrate Supabase Auth (`@college.edu` login) with `user_id` ownership policies so only item owners/finders can view private contacts or approve claims.
+- [ ] **Supabase Storage Buckets:** Offload compressed item photos from PostgreSQL `TEXT` columns to a dedicated Storage bucket.
+- [ ] **Temporal Scoring:** Wire `incident_date` into the HTML forms and factor date proximity into `MatcherEngine.evaluatePair()`.
