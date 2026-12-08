@@ -10,11 +10,11 @@
   <strong>A serverless, heuristic-powered campus recovery portal that matches lost &amp; found items in real time and locks handovers behind anti-fraud verification.</strong>
 </p>
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_Site-00f0ff?style=for-the-badge&logo=googlechrome&logoColor=white)](https://itzzkishore.github.io/campus-lost-and-found/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_Site-00f0ff?style=for-the-badge)](https://itzzkishore.github.io/campus-lost-and-found/)
 [![GitHub Pages](https://img.shields.io/badge/Hosted_On-GitHub_Pages-222222?style=for-the-badge&logo=github&logoColor=white)](https://pages.github.com/)
 [![Supabase](https://img.shields.io/badge/Backend-Supabase_PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Vanilla JS](https://img.shields.io/badge/JavaScript-Vanilla_ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![CSS3](https://img.shields.io/badge/CSS3-Grid_%26_Flexbox-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
+[![Vanilla JS](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![CSS3](https://img.shields.io/badge/CSS3-Grid_%26_Flexbox-1572B6?style=for-the-badge)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 [![License](https://img.shields.io/badge/License-MIT-ff007f?style=for-the-badge)](./README.md#-contributing--license)
 
 <p>
@@ -27,7 +27,7 @@
 
 <br>
 
-![App Preview](assets/preview.png)
+![App Preview](screenshots/01_home_ui.png)
 
 </div>
 
@@ -203,11 +203,11 @@ const SUPABASE_CONFIG = {
 <div align="center">
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript_ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-Grid_%26_Flexbox-1572B6?style=for-the-badge)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Supabase](https://img.shields.io/badge/Backend-Supabase_PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?style=for-the-badge&logo=github&logoColor=white)
+![GitHub Pages](https://img.shields.io/badge/Hosted_On-GitHub_Pages-222222?style=for-the-badge&logo=github&logoColor=white)
 
 </div>
 
