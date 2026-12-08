@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="28" role="img" aria-label="LIVE DEMO: VISIT SITE">
+  <title>LIVE DEMO: VISIT SITE</title>
+  <g shape-rendering="crispEdges">
+    <rect width="92" height="28" fill="#555"/>
+    <rect x="92" width="92" height="28" fill="#00f0ff"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="100">
+    <text transform="scale(.1)" x="460" y="175" textLength="680" fill="#fff">LIVE DEMO</text>
+    <text transform="scale(.1)" x="1380" y="175" textLength="680" fill="#090614" font-weight="bold">VISIT SITE</text>
+  </g>
+</svg>
